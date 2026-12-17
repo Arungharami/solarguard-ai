@@ -1,0 +1,23 @@
+const paths = {
+  overview:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+  twin:'M12 2 3 7v10l9 5 9-5V7z M3 7l9 5 9-5 M12 12v10',
+  simulator:'M3 7h3m4 0h11M3 17h10m4 0h4M10 7a2 2 0 1 1-4 0 2 2 0 0 1 4 0M17 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0',
+  lab:'M9 3h6m-5 0v7l-6 9q-1 2 2 2h12q3 0 2-2l-6-9V3 M8 14h8',
+  down:'m6 9 6 6 6-6',
+  layers:'m12 3 10 5-10 5L2 8z M2 12l10 5 10-5 M2 16l10 5 10-5',
+  download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
+  place:'M19 10c0 5-7 12-7 12S5 15 5 10a7 7 0 0 1 14 0M14 10a2 2 0 1 1-4 0 2 2 0 0 1 4 0',
+  power:'M13 2 4 14h7l-1 8 10-12h-8z',
+  sun:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0',
+  gauge:'M3 18a10 10 0 1 1 18 0M12 14l5-6M14 14a2 2 0 1 1-4 0 2 2 0 0 1 4 0',
+  loss:'m2 6 7 7 4-4 9 9m-6 0h6v-6',
+  rotate:'M8 6C-2 8-1 18 12 18c13 0 14-10 4-12M5 3l4 3-3 4M12 14v8',
+  expand:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',
+  collapse:'M9 3v6H3m12-6v6h6m-6 12v-6h6M9 21v-6H3',
+  reset:'M4 11a8 8 0 1 1 1 6M4 5v6h6',
+  play:'M7 4v16l13-8z', pause:'M7 5h3v14H7zM14 5h3v14h-3z',
+  alert:'M10 4q2-3 4 0l8 14q1 3-2 3H4q-3 0-2-3zM12 9v4m0 4v.1',
+  check:'m4 12 5 5L20 6',
+  arrow:'M4 12h16m-6-6 6 6-6 6',
+}
+export const icon = name => `<svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" fill="${['play','pause'].includes(name)?'currentColor':'none'}" aria-hidden="true"><path d="${paths[name]}"/></svg>`
