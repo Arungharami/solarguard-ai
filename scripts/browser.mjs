@@ -119,7 +119,7 @@ try{
  try {
    const lighthouse=(await import('lighthouse')).default
    const {lhr}=await lighthouse(root,{port:9234,logLevel:'error',onlyCategories:['performance','accessibility','best-practices'],maxWaitForLoad:15000,throttlingMethod:'simulate',formFactor:'mobile'})
-   log.push({issues:Object.values(lhr.audits).filter(a=>a.errorMessage).map(a=>[a.id,a.errorMessage]).slice(0,6),contrast:lhr.audits['color-contrast'].details?.items?.map(i=>i.node?.snippet).slice(0,5),scores:Object.fromEntries(Object.entries(lhr.categories).map(([k,v])=>[k,v.score])),lcp:lhr.audits['largest-contentful-paint'].numericValue,cls:lhr.audits['cumulative-layout-shift'].numericValue,failures:Object.values(lhr.audits).filter(a=>a.score===0).map(a=>a.id).slice(0,15)})
+   log.push({shifts:lhr.audits['layout-shifts']?.details?.items?.slice(0,2).map(i=>i.node?.snippet),issues:Object.values(lhr.audits).filter(a=>a.errorMessage).map(a=>[a.id,a.errorMessage]).slice(0,6),contrast:lhr.audits['color-contrast'].details?.items?.map(i=>i.node?.snippet).slice(0,5),scores:Object.fromEntries(Object.entries(lhr.categories).map(([k,v])=>[k,v.score])),lcp:lhr.audits['largest-contentful-paint'].numericValue,cls:lhr.audits['cumulative-layout-shift'].numericValue,failures:Object.values(lhr.audits).filter(a=>a.score===0).map(a=>a.id).slice(0,15)})
  }catch(e){log.push('Audit unavailable '+e.message.slice(0,160))}
 }catch(e){log.push(e.stack)}
 finally{
