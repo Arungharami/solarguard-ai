@@ -8,7 +8,7 @@ for(const path of readdirSync('.').filter(p=>/\.(html|svg|pdf)$/.test(p)&&p!=='S
 for(const path of ['hardware','assets']) if(existsSync(path))cpSync(path,'dist/'+path,{recursive:true})
 // Keep WebGL out of the initial application bundle.
 const options={bundle:true,minify:true,format:'esm',target:'es2022',outdir:'dist',outExtension:{'.js':'.mjs'}}
-await build({...options,entryPoints:['app.mjs','worker.mjs','style.css'],external:['./scene.mjs']})
+await build({...options,entryPoints:['app.mjs','worker.mjs','style.css'],external:['./scene.mjs','*.woff2']})
 await build({...options,entryPoints:['scene.mjs']})
 copyFileSync('node_modules/three/LICENSE','dist/three-LICENSE.txt')
 const fontRoot='node_modules/geist/'
