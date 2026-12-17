@@ -1,0 +1,10 @@
+# Local artifacts
+node_modules/
+.vercel/
+.env
+.env.*
+__pycache__/
+*.pyc
+coverage/
+.DS_Store
+data/private/
