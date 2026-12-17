@@ -81,3 +81,9 @@ test('Financial projections include ongoing service and nonpositive returns',()=
  assert.deepEqual(allocations(budget.map(x=>x[1])),{total:50000,remaining:0})
  assert.equal(allocations([40000,10500]).remaining,-500)
 })
+test('Linear calibration only fits normal training records',()=>{
+ const set=[0,1,2,3,4,5].map(i=>({day:Math.floor(i/2),minute:i*5,actual:i%2?1:3,expected:4,y:i%2}))
+ const {calibration}=experiment({sets:splitRecords(set)})
+ assert.equal(calibration.slope,.75)
+ assert.equal(calibration.mae,0)
+})

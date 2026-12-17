@@ -33,7 +33,7 @@ function dataPage(){
     let reason='Map distinct time, power, reference and binary label columns to train.'
     try{
      if(new Set(Object.values(map)).size===4&&Math.min(...Object.values(map))>=0){
-      if(a.invalid||a.breaks||a.order)throw Error('Training requires a clean, increasing 5-minute series with positive references.')
+      if(a.invalid||a.breaks||a.order)throw Error('Training requires a clean, increasing 5-minute series within each UTC day and positive references.')
       localSets=splitRecords(a.records)
      }
     }catch(e){reason=e.message}
@@ -43,7 +43,7 @@ function dataPage(){
      ${a.values.length?`<h3>Mean ${num(a.mean)} kW · Peak ${num(a.max)} kW</h3>
      <div class="cols"><div>Output in file order<svg viewBox="0 0 400 120" role="img" aria-label="Sampled output trend"><polyline points="${pts.map((v,i)=>[i*399/Math.max(1,pts.length-1),115-110*v/(a.max||1)].join(',')).join(' ')}" fill="none" stroke="#2563eb" stroke-width="2"/></svg>
      <input type="range" id="sample" min="0" max="${a.values.length-1}" value="0" aria-label="Inspect valid output reading"><output id="value"></output></div>
-     <div>Output distribution · 0 to ${num(a.max)} kW<div class="hist">${a.bins.map((v,i)=>`<span title="${num(i*a.max/10)}–${num((i+1)*a.max/10)} kW" style="height:${Math.max(2,100*v/Math.max(...a.bins))}%">${v}</span>`).join('')}</div></div></div>`:''}
+     <div>Output distribution · 0 to ${num(a.max)} kW<div class="hist">${a.bins.map((v,i)=>`<span title="${num(i*a.max/10)}–${num((i+1)*a.max/10)} kW" style="height:${Math.max(2,100*v/Math.max(...a.bins))}%"><b>${v}</b></span>`).join('')}</div></div></div>`:''}
      <p>${localSets?'<a class="textLink" href="#lab">Train with mapped data →</a>':reason}</p>`
     const show=()=>{const i=+$('#sample').value;$('#value').textContent='Reading '+(i+1)+' · '+num(a.values[i])+' kW'}
     on('sample','input',show);if(a.values.length)show()
@@ -87,6 +87,7 @@ export function labPage(page){
     <div class="table"><table><thead><tr><th>Method</th><th>Precision</th><th>Recall</th><th>F1</th><th>False alarms / day</th><th>Events found</th><th>Mean delay (min)</th></tr></thead><tbody>
     ${[r.rule,m].map((v,i)=>`<tr><td>${i?'Logistic regression':'10% rule'}</td>${[v.precision,v.recall,v.f1,v.alarms].map(x=>'<td>'+num(x,3)+'</td>').join('')}<td>${v.detected} / ${v.events}</td><td>${num(v.delay)}</td></tr>`).join('')}</tbody></table></div>
     <p>Mean delay covers detected events only. Consecutive false positives form one alarm. Reference error on normal samples · MAE ${num(m.mae,3)} kW · RMSE ${num(m.rmse,3)} kW.</p>
+    <p>Linear calibration trained on normal samples · output = ${num(r.calibration.slope,4)} × reference. Held-out normal MAE ${num(r.calibration.mae,3)} kW · RMSE ${num(r.calibration.rmse,3)} kW.</p>
     <div class="cols"><div><h3>Confusion matrix</h3><table><tr><th>Actual</th><th>Flagged</th><th>Clear</th></tr><tr><td>Affected</td><td>${m.tp}</td><td>${m.fn}</td></tr><tr><td>Normal</td><td>${m.fp}</td><td>${m.tn}</td></tr></table></div>
     <div><h3>Why this score?</h3><p>First positive test example · ${num(r.example.probability*100,1)}% model score. Contributions in log odds from intercept, current and previous gap respectively are ${r.example.logOdds.map(x=>num(x)).join(', ')}.</p><small>Browser microbenchmark · ${num(r.latencyUs,4)} µs per score across 100,000 calls. No embedded timing claim.</small></div></div></section>`
    on('metrics','click',()=>download('detection-results.json',JSON.stringify({...r,source:opts.sets?'local':'synthetic'},null,2)))

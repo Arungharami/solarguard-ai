@@ -83,6 +83,12 @@ try{
  await page.setInputFiles('#file',{name:'sample.csv',mimeType:'text/csv',buffer:Buffer.from('time,actual,expected\n10:00,3,4\n10:05,2,4')})
  await page.waitForSelector('#sample')
  expect((await page.innerText('#analysis')).includes('2.50'),'file')
+ const csv=['time,actual,expected,label']
+ for(let d=1;d<=3;d++) for(let i=0;i<6;i++)csv.push('2025-01-0'+d+'T11:'+String(i*5).padStart(2,'0')+':00Z,'+(i%2?2:4)+',4,'+(i%2))
+ await page.setInputFiles('#file',{name:'labeled.csv',mimeType:'text/csv',buffer:Buffer.from(csv.join('\n'))})
+ await page.waitForSelector('#analysis a')
+ await go('lab');await page.click('#train');await page.waitForSelector('#metrics')
+ expect((await page.innerText('#results')).includes('Local CSV'),'local training')
  await go('engineering');await page.click('[data-layer="5"]')
  await go('proposal')
  const pdf=await page.request.get(root+'Janke-SolarGuard-2027.pdf')
@@ -103,11 +109,13 @@ try{
  log.push('108 viewport checks')
  await page.goto(root+'SolarGuard-AI.html')
  await page.waitForSelector('#fallback svg')
+ await page.click('nav a[href="#overview"]')
+ await page.waitForSelector('#fallback [data-id="8"]')
  log.push('complete')
  try {
    const lighthouse=(await import('lighthouse')).default
-   const {lhr}=await lighthouse(root,{port:9234,logLevel:'error',onlyCategories:['performance','accessibility','best-practices'],maxWaitForLoad:15000,throttlingMethod:'provided'})
-   log.push({scores:Object.fromEntries(Object.entries(lhr.categories).map(([k,v])=>[k,v.score])),lcp:lhr.audits['largest-contentful-paint'].numericValue,cls:lhr.audits['cumulative-layout-shift'].numericValue,failures:Object.values(lhr.audits).filter(a=>a.score===0).map(a=>a.id).slice(0,15)})
+   const {lhr}=await lighthouse(root,{port:9234,logLevel:'error',onlyCategories:['performance','accessibility','best-practices'],maxWaitForLoad:15000,throttlingMethod:'simulate',formFactor:'mobile'})
+   log.push({issues:Object.values(lhr.audits).filter(a=>a.errorMessage).map(a=>[a.id,a.errorMessage]).slice(0,6),contrast:lhr.audits['color-contrast'].details?.items?.map(i=>i.node?.snippet).slice(0,5),scores:Object.fromEntries(Object.entries(lhr.categories).map(([k,v])=>[k,v.score])),lcp:lhr.audits['largest-contentful-paint'].numericValue,cls:lhr.audits['cumulative-layout-shift'].numericValue,failures:Object.values(lhr.audits).filter(a=>a.score===0).map(a=>a.id).slice(0,15)})
  }catch(e){log.push('Audit unavailable '+e.message.slice(0,160))}
 }catch(e){log.push(e.stack)}
 finally{

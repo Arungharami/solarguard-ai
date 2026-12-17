@@ -1,44 +1,38 @@
-# SolarGuard AI
+# SolarGuard AI 2.0
 
-Interactive research prototype for photovoltaic performance and loss detection. Explore a simulated 9.6 kWp array of 24 modules and compare a rule-based detector with logistic regression. All readings are synthetic. There is no live connection to a Florida installation.
+Explore a simulated 9.6 kWp installation, compare clouds with localized losses, and test fault detection methods. All default readings are synthetic. The name Boca Raton identifies a preset. It does not represent weather records, FAU equipment, a funded project or a live monitoring service.
 
-## Quick start
+## Run locally
 
-Run the following from the project directory with Python 3, then open [the dashboard](http://localhost:8000/).
-
-```sh
-python3 -m http.server 8000 --bind 127.0.0.1
-```
-
-Alternatively, use Node.js 20 or later to create a single local file and open **SolarGuard-AI.html** in a browser. No packages or API keys are required.
+Use Node.js 22 or 24 and Python 3. From the repository root run
 
 ```sh
-node scripts/offline.mjs
+npm install --legacy-peer-deps
+npm test
+npm run build
+python3 -m http.server 8000 --bind 127.0.0.1 --directory dist
 ```
 
-Use a static host with the project root as the public directory. There is no build step. Do not place private telemetry in the public directory.
+Open [the local site](http://localhost:8000/). The build copies Three.js, its orbit controls and Geist into the static output. There are no application API keys. The Vercel project uses the settings in vercel.json.
 
-## Three-minute walkthrough
+For a standalone HTML demo without a package install, run `node scripts/offline.mjs` and open SolarGuard-AI.html locally. It uses SVG, system fonts and synchronous training. External files such as the PCB, proposal and source links are available separately.
 
-1. In **Overview**, use the time slider to cross 11:30. Under partial shading, four modules lose 65% of their output. Inspect the difference between the reference and output traces.
-2. Select an orange module to open **Digital twin**. Compare PV-09 with an unaffected neighbor. The view is an interactive isometric schematic.
-3. Choose **Passing clouds**. Sunlight falls for both the array and the reference sensor, so output falls without an unexplained deficit.
-4. In **Fault simulator**, adjust the weather, event window and energy price. Export CSV for the full day, including per-module kW.
-5. Open **Research lab** and run the reproducible synthetic benchmark. The experiment has its own fixed inputs, independent of the dashboard.
+## Walkthrough
 
-## Method and limitations
+1. **Explore** opens the 3D overview. Choose **Guided demo** to replay 10:00–16:00 in one minute. Move the split control to compare cloud attenuation with partial shading. This comparison uses independent default parameters and returns to your previous time.
+2. **Monitor** shows the array and chart together. Select PV-09, scrub across 11:30, then select a neighboring module. Orbit with primary drag, pan with secondary drag and zoom with the wheel. The camera and sun angle are visual aids. Use **2D** or the inspector dropdown for keyboard operation. The performance layer indicates relative output and is not a thermal image.
+3. **Experiment** exposes twelve scenarios and their assumptions. Save one scenario in local browser storage or export a JSON configuration. CSV contains all five-minute readings in kW plus accumulated kWh and estimated dollar gaps. Use the print action to save a report.
+4. **Model lab** compares logistic regression against a fixed rule. Switch off the previous reading to test the importance of history. Export confusion counts and metrics with the settings.
+5. **Dataset explorer** previews local CSV files. Column mappings stay in memory. No file contents are uploaded. Set the four mappings before training. See [the protocol](METHODS.md).
+6. **Engineering & research** contains a layer viewer, a [KiCad adapter](hardware/SG-Bridge.kicad_pcb), validation plan, editable allocation model and [proposal draft](Janke-SolarGuard-2027.pdf). Roles, funding, budget and institutional approvals remain provisional. The PDF represents the initial budget. Export budget edits separately.
 
-Each module uses a 400 W rating scaled by irradiance and an assumed −0.4%/°C temperature coefficient relative to 25°C. A sinusoid represents daylight from 06:00 to 18:00 in solar time. Power is sampled every five minutes. Each interval uses the reading at its start. The last row reports daily totals. The energy loss is the integral of the positive reference minus output gap. Performance is output divided by reference power, undefined when the reference is zero. The model ignores inverter limits, electrical coupling and bypass diode behavior.
+## Reproduction and QA
 
-The dashboard highlights the configured event by design. The separate lab trains a logistic classifier on the current and previous normalized power deficits. It compares against a 10% deficit rule on independent synthetic days. Both splits use the same generator, so these scores cannot demonstrate field performance. Neither detector predicts future failures.
+- `node --test` runs the simulation, data, financial and benchmark checks without a browser.
+- `TEST_BROWSER=1 npm run build` additionally uses the bundled Linux headless Chromium package with Playwright. It serves the build on loopback, captures desktop and mobile JPEGs and records results under dist/qa. Preview builds use the same process. Check qa/result.json for exceptions, overflow, browser console errors and optional Lighthouse results. Production builds omit the QA directory on a fresh build.
+- Run `python3 scripts/carrier.py` to regenerate the original layout and footprint. Check with `kicad-cli pcb drc --exit-code-violations -o hardware/drc.txt hardware/SG-Bridge.kicad_pcb`. Open the board with the sibling fp-lib-table and SG.pretty directory present. DRC tests geometry and connectivity. It cannot validate electrical behavior or fabrication.
+- The educational board is a passive, non-isolated 3.3 V bench adapter for an external sensor and controller. It does not implement a photovoltaic power interface or include the proposed controller. Never connect the board to solar strings, an inverter or mains.
 
-## Validation roadmap
+## Code map
 
-- Check timestamps, sensor alignment and shading labels in the [Réunion rooftop data](https://zenodo.org/records/7828879). Hold out entire later days before fitting.
-- Report event recall, false alarms per day and detection delay by irradiance range. Compare with the fixed rule.
-- Benchmark memory, latency and energy consumption on a microcontroller.
-- Only investigate 24-hour failure prediction after obtaining dated maintenance logs and verified fault onsets.
-
-## Checks
-
-Run `node --test` to verify power and energy calculations, cloud behavior, scenario boundaries, CSV structure, SVG generation and experiment repeatability. The model, chart and classifier are separate ES modules so they can be tested without a browser.
+The simulation is in model.mjs, with SVG and WebGL in views.mjs and scene.mjs. app.mjs coordinates navigation and the simulation clock. The lab uses analysis.mjs, experiment.mjs, worker.mjs and lab.mjs. engineering.mjs provides the research, hardware and budget views. Keep the offline module order in scripts/offline.mjs in sync when adding modules.

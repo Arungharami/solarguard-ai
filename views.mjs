@@ -70,10 +70,10 @@ export function chart(rows,index,width) {
   const row=rows[index], tx=x(index-first), ty=y(row.actual??row.expected)
   const bx=Math.max(41,Math.min(tx,537))
   return svg('0 0 578 260',`<defs><linearGradient id="wash" x2="0" y2="1"><stop stop-color="#4388ff" stop-opacity=".27"/><stop offset="1" stop-color="#4388ff" stop-opacity=".015"/></linearGradient></defs>
-    <g font-size="13" fill="#697687">${ax}${times}</g>
+    <g font-size="13" fill="#52627a">${ax}${times}</g>
     <path d="${view.some(r=>r.missing)?'':line('actual')+'V216H34Z'}" fill="${view.some(r=>r.missing)?'none':'url(#wash)'}"/>
     <path d="${line('actual')}" stroke="#3379f3" fill="none" stroke-width="3.4" stroke-linejoin="round"/>
-    <path d="${line('expected')}" stroke="#f09818" stroke-width="2.5" fill="none" stroke-dasharray="6 5"/>
+    <path d="${line('expected')}" stroke="#c5770c" stroke-width="2.5" fill="none" stroke-dasharray="6 5"/>
     <path d="M${tx} 15V216" stroke="#8697b1" stroke-dasharray="4 4"/>
     <circle cx="${tx}" cy="${ty}" r="${row.missing?0:6}" stroke="white" stroke-width="3" fill="#226ff2"/>
     <g transform="translate(${bx} ${Math.max(1,ty-46)})"><rect x="-39" width="78" height="26" rx="6" fill="#16263d"/>

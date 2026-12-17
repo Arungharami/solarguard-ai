@@ -53,8 +53,14 @@ export function experiment({seed=70,epochs=40,lag=true,noise=4,sets}={},progress
    mae:divide(absolute,tn+fp),rmse:tn+fp?Math.sqrt(squared/(tn+fp)):null}
  }
  progress(100)
+ // Fit a zero-intercept power calibration on normal training rows only.
+ const healthy=train.filter(r=>!r.y)
+ const slope=healthy.reduce((sum,r)=>sum+r.actual*r.expected,0)/healthy.reduce((sum,r)=>sum+r.expected**2,0)
+ const held=test.filter(r=>!r.y)
+ const errors=held.map(r=>r.actual-r.expected*slope)
+ const calibration={slope,mae:errors.reduce((s,v)=>s+Math.abs(v),0)/held.length,rmse:Math.sqrt(errors.reduce((s,v)=>s+v*v,0)/held.length)}
  const example=test.find(r=>r.y)??test[0]
- return {weights:w,rule:evaluate(x=>x[1]>=1),model:evaluate(x=>predict(w,x)>=.5),size:test.length,training:train.length,
+ return {calibration,weights:w,rule:evaluate(x=>x[1]>=1),model:evaluate(x=>predict(w,x)>=.5),size:test.length,training:train.length,
   example:{x:example.x,logOdds:w.map((b,i)=>b*example.x[i]),probability:predict(w,example.x)},seed:sets?null:seed,lag,epochs,noise:sets?null:noise}
 }
 export function benchmark(opts,progress){

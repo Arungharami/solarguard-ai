@@ -31,7 +31,7 @@ export function analyze({rows},map){
   if(Number.isFinite(actual)&&actual>=0)values.push(actual)
   if(Number.isFinite(ts)&&ts<=prior)order++
   if(!Number.isFinite(ts)||!Number.isFinite(actual)||!Number.isFinite(expected)||actual<0||expected<=0){invalid++;continue}
-  if(prior>-Infinity && ts-prior!==300000)breaks++
+  if(prior>-Infinity && ts-prior!==300000 && Math.floor(prior/86400000)===Math.floor(ts/86400000))breaks++
   prior=ts
   records.push({day:Math.floor(ts/86400000),minute:ts/60000,actual,expected,y:label})
  }

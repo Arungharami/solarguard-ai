@@ -22,7 +22,7 @@ header{background:var(--card);border-bottom:1px solid var(--line)}
 .bar{min-height:80px;gap:14px}
 .brand{font-size:22px;color:var(--ink);font-weight:700;letter-spacing:-1px;gap:7px}
 .brand:hover,nav a:hover,.sub a:hover{text-decoration:none}
-.brand b{color:#eb7917;margin-left:-3px}
+.brand b{color:#ad5000;margin-left:-3px}
 nav{gap:5px}
 nav a,.sub a{color:var(--muted);font-size:14px;font-weight:550;padding:11px 14px;border-radius:10px;gap:8px;white-space:nowrap}
 nav a:hover,.sub a:hover{background:var(--bg);color:var(--ink)}
@@ -50,10 +50,10 @@ small,.eyebrow,.legend,footer{color:var(--muted);font-size:13px}
 .hero:before{content:'';z-index:-1;background:linear-gradient(90deg,#061327 0%,#0a1e35f5 24%,#0a2037cf 37%,#112c4738 60%,transparent 80%),linear-gradient(0deg,#04142ba6,transparent 24%)}
 .hero .intro{width:51%;padding:52px 0 84px 4.4%;pointer-events:none}
 .hero .intro a{pointer-events:auto}
-.hero .eyebrow{color:#dae9ff;margin-bottom:24px}
+.hero .eyebrow{color:#edf5ff;margin-bottom:24px}
 .hero h1{font-size:clamp(43px,4.15vw,75px);line-height:1.05;font-weight:550;letter-spacing:-.057em;text-wrap:initial}
 em{font-style:normal;color:#ffac55}
-.hero p{font-size:clamp(15px,1.13vw,19px);margin:22px 0 28px;color:#e1eafa;max-width:min(89%,460px)}
+.hero p{font-size:clamp(15px,1.13vw,19px);margin:22px 0 28px;color:#f8fbff;max-width:min(89%,460px)}
 .hero .button,.hero .ghost,.tour{padding:13px 19px;min-height:48px;font-weight:600}
 .orange,.orange:hover{color:#1e1a10;background:#ff9c43;border-color:transparent}
 .orange:hover{background:#ffb05f}
@@ -61,7 +61,7 @@ em{font-style:normal;color:#ffac55}
 .ghost:hover,.tour:hover,.arrayCard button:hover,.arrayCard button[aria-pressed=true]{background:#2a415b;text-decoration:none;color:white}
 .tour,.heroTag{position:absolute;bottom:26px;right:3%;font-size:13px}
 .tour{padding:10px 14px;min-height:40px;border-radius:30px}
-.heroTag{left:4.4%;right:auto;bottom:37px;color:#dbe6f5;gap:6px}
+.heroTag{left:4.4%;right:auto;bottom:37px;color:#f0f6ff;gap:6px}
 #scene{position:relative;flex:1;min-height:320px;min-width:0}
 .hero #scene{position:absolute;inset:7% 0 3% 45%;z-index:0}
 #scene canvas,#fallback{width:100%;height:100%;position:absolute;inset:0}
@@ -101,7 +101,7 @@ a.card:hover{border-color:var(--blue)}
 .graph svg[aria-hidden=true]{width:18px}
 #plot{cursor:crosshair}
 #plot svg{overflow:visible}
-[data-theme=dark] svg text[fill="#697687"],[data-theme=dark] svg g[fill="#697687"]{fill:#b7c8e0}
+[data-theme=dark] svg text[fill="#52627a"],[data-theme=dark] svg g[fill="#52627a"]{fill:#b7c8e0}
 .legend{flex-wrap:wrap;gap:16px}
 .legend span:before{content:'';display:inline-block;width:19px;margin-right:6px;vertical-align:middle;border-top:3px solid #3276ff}
 .legend span+span:before{border-top:3px dashed #ef921a}
@@ -253,3 +253,11 @@ footer{padding:32px 0;flex-wrap:wrap}
 @media(max-width:760px){.annotation{left:5%;right:auto;top:auto;bottom:216px;font-size:11px}}
 #arrayCard:fullscreen #scene{flex:1}
 @media(max-width:360px){.annotation{bottom:199px}.hero .intro .actions{width:100%}}
+
+[data-theme=dark] .brand b{color:#ffac55}
+.hist span{color:var(--ink);background:#6699eb;line-height:1.5;display:flex;align-items:flex-end;justify-content:center}
+.hist b{background:var(--card);padding:1px 3px;font-size:10px}
+.hills{pointer-events:none}
+#inspect>select{margin-bottom:6px}
+@media(min-width:981px){.graph #plot svg text{font-size:15px}}
+@media(prefers-reduced-motion:reduce){#scene canvas{animation:none}}
