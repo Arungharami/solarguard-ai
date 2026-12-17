@@ -1,60 +1,21 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#f4f6f9">
-<title>SolarGuard AI · Solar research dashboard</title>
-<link rel="stylesheet" href="./style.css">
-<link rel="icon" href="./sun.svg">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SolarGuard AI · Solar research studio</title>
+<meta name="description" content="Compare passing clouds with localized solar losses in an interactive 24-module photovoltaic simulation.">
+<link rel="stylesheet" href="./style.css"><link rel="icon" href="./sun.svg">
+<script type="importmap">{"imports":{"three":"./three.module.js"}}</script>
 </head>
 <body>
+<a class="skip" href="#main">Skip navigation</a>
 <header><div class="wrap bar">
-<a class="brand" href="#overview"><img src="./sun.svg" width="34" height="34" alt="">SolarGuard <b>AI</b></a>
-<nav aria-label="Workspace"></nav>
-<div class="mode"><i></i> Simulation mode</div>
+<a class="brand" href="#explore"><img src="./sun.svg" width="32" height="32" alt="">SolarGuard <b>AI</b></a>
+<nav aria-label="Workspaces"></nav>
+<div class="actions"><span class="mode">Simulation</span><button id="theme" aria-label="Toggle dark theme" title="Toggle dark theme"></button></div>
 </div></header>
-<main class="wrap">
-<div class="intro">
-<div><h1></h1><div id="site"></div></div>
-<div class="actions">
-<label class="select"><span data-icon="layers"></span><select aria-label="Simulation scenario" id="scenario"></select><span data-icon="down"></span></label>
-<button id="export" class="primary"><span data-icon="download"></span>Export CSV</button>
-</div>
-</div>
-<div id="stats"></div>
-<div class="workspace">
-<section class="twin" id="twin">
-<div class="heading"><h2>Array digital twin</h2>
-<div class="tools">
-<button id="rotate" aria-label="Rotate array" title="Rotate array" data-icon="rotate"></button>
-<button id="expand" aria-label="Expand array" title="Expand array"></button>
-</div></div>
-<div id="array"></div>
-<div class="key"><span><i></i><span id="normal"></span> normal</span><span><i></i><span id="affected"></span> affected</span><span class="right" id="hint">Select a module</span></div>
-</section>
-<section class="profile">
-<div class="heading"><h2>Power profile</h2><select aria-label="Chart window" id="window"><option value="12">Full day</option><option value="6">6 hours</option><option value="3">3 hours</option></select></div>
-<div class="legend"><span><i></i>Output</span><span><i></i>Expected</span><span class="right">kW</span></div>
-<div id="plot" title="Click to inspect a time"></div>
-<div class="playback">
-<button id="play" aria-label="Play simulation"></button>
-<output for="time" id="timeLabel"></output>
-<input id="time" type="range" min="0" max="144" step="1" value="90" aria-label="Simulation time">
-<button id="restart" aria-label="Restart day" title="Restart day" data-icon="reset"></button>
-</div>
-</section>
-<section class="detail" id="module"></section>
-<section class="detail" id="settings">
-<div class="heading"><h2>Scenario parameters</h2><button id="reset">Reset defaults</button></div>
-<div id="controls"></div>
-<p id="conditions"></p>
-</section>
-</div>
-<section id="insight"></section>
-<div id="lab"></div>
-</main>
-<footer class="wrap"><span>SolarGuard AI &nbsp; / &nbsp; Research prototype</span><span>Simulated data · No live equipment connected</span></footer>
+<main class="wrap" id="main" tabindex="-1"></main>
+<footer class="wrap"><span>SolarGuard AI &nbsp; / &nbsp; Research prototype 2.0</span><span>Synthetic system data · No live equipment connected</span></footer>
+<div id="toast" role="status"></div>
 <script type="module" src="./app.mjs"></script>
-</body>
-</html>
+</body></html>

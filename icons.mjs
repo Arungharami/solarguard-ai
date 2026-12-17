@@ -1,4 +1,7 @@
 const paths = {
+  moon:"M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z",
+  book:"M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14",
+  chip:"M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3m-6 14v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3",
   overview:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
   twin:'M12 2 3 7v10l9 5 9-5V7z M3 7l9 5 9-5 M12 12v10',
   simulator:'M3 7h3m4 0h11M3 17h10m4 0h4M10 7a2 2 0 1 1-4 0 2 2 0 0 1 4 0M17 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0',

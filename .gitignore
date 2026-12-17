@@ -11,3 +11,4 @@ data/private/
 SolarGuard-AI.html
 dist/
 artifacts/
+*.kicad_prl

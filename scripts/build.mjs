@@ -7,12 +7,13 @@ for(const path of ['hardware','assets']) if(existsSync(path))cpSync(path,'dist/'
 for(const file of ['three.module.js','three.core.js'])copyFileSync('node_modules/three/build/'+file,'dist/'+file)
 copyFileSync('node_modules/three/examples/jsm/controls/OrbitControls.js','dist/OrbitControls.js')
 copyFileSync('node_modules/three/LICENSE','dist/three-LICENSE.txt')
-for(const [kind,type] of [['sans','Geist'],['mono','GeistMono']]){
-  const dir='node_modules/geist/dist/fonts/'+kind+'/'
-  if(!existsSync(dir)){console.log('font dir',readdirSync('node_modules/geist'));continue}
-  const file=readdirSync(dir).find(f=>f.endsWith('.woff2')&&f.includes('Variable'))
-  if(file)copyFileSync(dir+file,'dist/'+type+'.woff2')
-  else console.log(readdirSync(dir))
+const fontRoot='node_modules/geist/'
+const fonts=readdirSync(fontRoot,{recursive:true}).filter(f=>f.endsWith('.woff2'))
+for (const type of ['Geist','GeistMono']){
+ const file=fonts.find(f=>f.split('/').pop().startsWith(type+'-') && /Variable|wght/.test(f))
+ if(file)copyFileSync(fontRoot+file,'dist/'+type+'.woff2')
+ else console.log(fonts)
 }
+copyFileSync(fontRoot+'LICENSE.TXT','dist/geist-LICENSE.txt')
 execFileSync(process.execPath,['scripts/offline.mjs','dist/SolarGuard-AI.html'],{stdio:'inherit'})
 if(process.env.VERCEL_ENV==='preview'||process.env.TEST_BROWSER==='1')await import('./browser.mjs')

@@ -24,8 +24,8 @@ export function twin(row,selected,rotation) {
       const i=rotation ? 23-slot : slot
       const x=258+c*65-r*61, y=27+c*15+r*62
       const isHot=row.affected.includes(i), active=i===selected
-      const id=moduleId(i), watts=Math.round(row.modules[i]*1000)
-      const label=id+', '+watts+' watts, '+(isHot?'affected':'normal')
+      const id=moduleId(i), watts=row.missing?'—':Math.round(row.modules[i]*1000)
+      const label=row.missing?id+' no data':id+', '+watts+' watts, '+(isHot?'affected':'normal')
       body+=`<g class="panel" transform="translate(${x} ${y})" tabindex="0" data-id="${i}" role="button" aria-label="${label}" aria-pressed="${active}">
         <title>${label}</title>
         <path d="M-49 69L12 83 74 35 11 21Z" fill="#050c1c" opacity=".54"/>
@@ -50,25 +50,10 @@ export function twin(row,selected,rotation) {
 }
 
 export function stats(rows,index) {
-  const row=rows[index]
-  const data=[
-    ['power','Power output',row.actual,'kW','actual','#3379ee',2],
-    ['sun','Energy generated',row.energy,'kWh','energy','#ee9411',2],
-    ['gauge','Performance',row.ratio==null?null:row.ratio*100,'%','ratio','#0caa88',1],
-    ['loss','Energy loss',row.loss,'kWh','loss','#ea6450',2],
-  ]
-  return data.map(([id,label,value,unit,key,color,digits])=>{
-    const points=rows.map(x=>x[key]??1)
-    const min=Math.min(...points), range=Math.max(...points)-min||1
-    const path=points.map((p,i)=>(i?'L':'M')+(i/1.44).toFixed(2)+' '+(32-26*(p-min)/range).toFixed(2)).join('')
-    return `<section class="metric" style="--color:${color}"><div><span>${icon(id)}</span>${label}</div>
-      <strong>${value===null?'—':value.toFixed(digits)} <small>${unit}</small></strong>
-      ${svg('0 0 100 38',`<defs><linearGradient id="${id}Fill" x2="0" y2="1"><stop stop-color="${color}" stop-opacity=".26"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>
-        <path d="${path}V38H0Z" fill="url(#${id}Fill)"/><path d="${path}" fill="none" stroke="${color}" stroke-width="2.4" stroke-linejoin="round"/>`,label+' full-day trend')}
-    </section>`
-  }).join('')
+ const r=rows[index]
+ return [['Output',r.actual,'kW'],['Expected',r.expected,'kW'],['Performance',r.ratio==null?null:r.ratio*100,'%'],['Generated',r.energy,'kWh'],['Energy gap',r.loss,'kWh'],['Gap value',r.cost,'USD']].map(([label,value,unit])=>
+  `<div><span>${label}</span><b>${value==null?'—':value.toFixed(unit==='%'?1:2)} <small>${unit}</small></b></div>`).join('')
 }
-
 export function bounds(index,width) {
   const length=width*12
   const first=Math.max(0,Math.min(144-length,index-length/2))
@@ -76,21 +61,22 @@ export function bounds(index,width) {
 }
 export function chart(rows,index,width) {
   const [first,last]=bounds(index,width), view=rows.slice(first,last+1)
-  const x=i=>34+510*i/(last-first), y=k=>216-20*k
-  const line=key=>view.map((r,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(r[key]).toFixed(2)).join('')
-  const ax=seq(6).map(i=>`<path d="M34 ${y(i*2)}h510" stroke="#e2e7ee" stroke-dasharray="4 4"/>
+  const maxY=view.some(r=>r.expected>10)?12:10
+  const x=i=>34+510*i/(last-first), y=k=>216-200*k/maxY
+  const line=key=>view.map((r,i)=>r[key]==null?'':(i&&view[i-1][key]!=null?'L':'M')+x(i).toFixed(1)+' '+y(r[key]).toFixed(2)).join('')
+  const ax=seq(maxY/2+1).map(i=>`<path d="M34 ${y(i*2)}h510" stroke="#e2e7ee" stroke-dasharray="4 4"/>
     <text x="20" y="${y(i*2)+5}" text-anchor="end">${2*i}</text>`).join('')
   const times=seq(7).map(i=>`<text x="${34+i*85}" y="245" text-anchor="middle">${clock(view[i*(last-first)/6].t)}</text>`).join('')
-  const row=rows[index], tx=x(index-first), ty=y(row.actual)
+  const row=rows[index], tx=x(index-first), ty=y(row.actual??row.expected)
   const bx=Math.max(41,Math.min(tx,537))
   return svg('0 0 578 260',`<defs><linearGradient id="wash" x2="0" y2="1"><stop stop-color="#4388ff" stop-opacity=".27"/><stop offset="1" stop-color="#4388ff" stop-opacity=".015"/></linearGradient></defs>
     <g font-size="13" fill="#697687">${ax}${times}</g>
-    <path d="${line('actual')}V216H34Z" fill="url(#wash)"/>
+    <path d="${view.some(r=>r.missing)?'':line('actual')+'V216H34Z'}" fill="${view.some(r=>r.missing)?'none':'url(#wash)'}"/>
     <path d="${line('actual')}" stroke="#3379f3" fill="none" stroke-width="3.4" stroke-linejoin="round"/>
     <path d="${line('expected')}" stroke="#f09818" stroke-width="2.5" fill="none" stroke-dasharray="6 5"/>
     <path d="M${tx} 15V216" stroke="#8697b1" stroke-dasharray="4 4"/>
-    <circle cx="${tx}" cy="${ty}" r="6" stroke="white" stroke-width="3" fill="#226ff2"/>
+    <circle cx="${tx}" cy="${ty}" r="${row.missing?0:6}" stroke="white" stroke-width="3" fill="#226ff2"/>
     <g transform="translate(${bx} ${Math.max(1,ty-46)})"><rect x="-39" width="78" height="26" rx="6" fill="#16263d"/>
-    <text y="18" font-size="14" fill="white" text-anchor="middle">${row.actual.toFixed(2)} kW</text></g>`,
+    <text y="18" font-size="14" fill="white" text-anchor="middle">${row.missing?'No data':row.actual.toFixed(2)+' kW'}</text></g>`,
     'Power in kW from '+clock(view[0].t)+' to '+clock(view.at(-1).t))
 }

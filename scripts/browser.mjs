@@ -25,17 +25,76 @@ try{
  page.on('console',m=>{if(m.type()==='error')log.push(m.text())})
  page.on('response',r=>{if(r.status()>=400)log.push(r.status()+' '+r.url())})
  const shot=async name=>{
-   const bytes=await page.screenshot({type:'jpeg',quality:87,fullPage:true})
+   const bytes=await page.screenshot({type:'jpeg',quality:78,fullPage:true})
    writeFileSync('dist/qa/'+name+'.jpg',bytes)
    const b64=bytes.toString('base64')
    for(let i=0;i<b64.length;i+=30000)writeFileSync('dist/qa/'+name+i+'.txt',b64.slice(i,i+30000))
    log.push([name,b64.length])
  }
+ const expect=(ok,msg)=>{if(!ok)throw Error(msg)}
  await page.goto(root)
- await page.waitForTimeout(900)
+ const go=async route=>{
+  await page.goto(root+'#'+route)
+  await page.waitForSelector('#content h1')
+  await page.waitForTimeout(60)
+ }
+ await page.waitForTimeout(1800)
+ log.push({webgl:await page.locator('canvas').count(),font:await page.evaluate(()=>document.fonts.check('16px Geist'))})
  await shot('desktop')
  await page.setViewportSize({width:390,height:844})
  await shot('mobile')
+ await page.setViewportSize({width:1440,height:960})
+ await go('simulator')
+ await page.waitForTimeout(900)
+ await shot('monitor')
+ const pick=(id,value)=>page.selectOption('#'+id,value)
+ await pick('scenario','outage')
+ expect((await page.innerText('#conditions')).includes('6 affected'),'outage')
+ await pick('scenario','gap')
+ expect((await page.innerText('#conditions')).includes('No data'),'gap')
+ await page.click('#reset')
+ await pick('selector','9')
+ expect((await page.innerText('#readout')).includes('Column 4'),'inspector')
+ if(await page.isVisible('#webTools')){
+  await pick('camera','top');await pick('layer','power')
+  await page.click('#explode');await page.click('#resetView')
+ }
+ await page.click('#save')
+ await pick('scenario','bias')
+ await page.click('#restore')
+ expect(await page.inputValue('#scenario')==='shade','restore')
+ await page.click('#play');await page.waitForTimeout(900);await page.click('#play')
+ expect((await page.inputValue('#time'))!=='90','playback')
+ await page.click('#theme')
+ await page.click('#switchView')
+ await page.locator('[data-id="8"]').press('Enter')
+ await page.click('#theme')
+ await go('compare')
+ await page.click('#replay');await page.click('#play');await page.locator('#split').press('ArrowLeft')
+ await go('lab');await page.click('#train')
+ await page.waitForSelector('#metrics')
+ expect((await page.innerText('#results')).includes('0.933'),'benchmark')
+ await go('data')
+ await page.setInputFiles('#file',{name:'sample.csv',mimeType:'text/csv',buffer:Buffer.from('time,actual,expected\n10:00,3,4\n10:05,2,4')})
+ await page.waitForSelector('#sample')
+ expect((await page.innerText('#analysis')).includes('2.50'),'file')
+ await go('engineering');await page.click('[data-layer="5"]')
+ await go('budget');await page.locator('#budgetList input').first().fill('25000')
+ expect(await page.isDisabled('#saveBudget'),'limit')
+ log.push('controls passed')
+ await page.emulateMedia({reducedMotion:'reduce'})
+ for(const route of ['explore','overview','twin','finance','simulator','compare','lab','data','engineering','research','budget','proposal']){
+  await go(route)
+  if(route==='lab'){await page.click('#train');await page.waitForSelector('#metrics')}
+  for(const width of [320,375,390,430,768,1024,1280,1440,1920]){
+   await page.setViewportSize({width,height:900})
+   const size=await page.evaluate(()=>document.documentElement.scrollWidth)
+   if(size>width)log.push(['overflow',route,width,size])
+  }
+ }
+ log.push('108 viewport checks')
+ await page.goto(root+'SolarGuard-AI.html')
+ await page.waitForSelector('#fallback svg')
  log.push('complete')
 }catch(e){log.push(e.stack)}
 finally{
