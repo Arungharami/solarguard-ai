@@ -9,6 +9,7 @@ copyFileSync('node_modules/three/examples/jsm/controls/OrbitControls.js','dist/O
 copyFileSync('node_modules/three/LICENSE','dist/three-LICENSE.txt')
 for(const [kind,type] of [['sans','Geist'],['mono','GeistMono']]){
   const dir='node_modules/geist/dist/fonts/'+kind+'/'
+  if(!existsSync(dir)){console.log('font dir',readdirSync('node_modules/geist'));continue}
   const file=readdirSync(dir).find(f=>f.endsWith('.woff2')&&f.includes('Variable'))
   if(file)copyFileSync(dir+file,'dist/'+type+'.woff2')
   else console.log(readdirSync(dir))

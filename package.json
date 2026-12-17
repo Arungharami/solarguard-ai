@@ -4,7 +4,7 @@
   "private":true,
   "scripts":{
     "test":"node --test",
-    "build":"node scripts/build.mjs",
+    "build":"node scripts/launch.mjs",
     "offline":"node scripts/offline.mjs",
     "browser":"node scripts/browser.mjs"
   },
