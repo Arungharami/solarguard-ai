@@ -1,11 +1,15 @@
-import {mkdirSync,copyFileSync,readdirSync,existsSync,cpSync} from 'node:fs'
+import {build} from "esbuild"
+import {rmSync,mkdirSync,copyFileSync,readdirSync,existsSync,cpSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
 execFileSync(process.execPath,['--test'],{stdio:'inherit'})
+rmSync('dist/qa',{recursive:true,force:true})
 mkdirSync('dist',{recursive:true})
-for(const path of readdirSync('.').filter(p=>/\.(mjs|html|css|svg|pdf)$/.test(p)&&p!=='SolarGuard-AI.html'))copyFileSync(path,'dist/'+path)
+for(const path of readdirSync('.').filter(p=>/\.(html|svg|pdf)$/.test(p)&&p!=='SolarGuard-AI.html'))copyFileSync(path,'dist/'+path)
 for(const path of ['hardware','assets']) if(existsSync(path))cpSync(path,'dist/'+path,{recursive:true})
-for(const file of ['three.module.js','three.core.js'])copyFileSync('node_modules/three/build/'+file,'dist/'+file)
-copyFileSync('node_modules/three/examples/jsm/controls/OrbitControls.js','dist/OrbitControls.js')
+// Keep WebGL out of the initial application bundle.
+const options={bundle:true,minify:true,format:'esm',target:'es2022',outdir:'dist',outExtension:{'.js':'.mjs'}}
+await build({...options,entryPoints:['app.mjs','worker.mjs','style.css'],external:['./scene.mjs']})
+await build({...options,entryPoints:['scene.mjs']})
 copyFileSync('node_modules/three/LICENSE','dist/three-LICENSE.txt')
 const fontRoot='node_modules/geist/'
 const fonts=readdirSync(fontRoot,{recursive:true}).filter(f=>f.endsWith('.woff2'))

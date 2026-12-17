@@ -7,7 +7,7 @@ const modules=['model','icons','views','experiment','analysis','ui','lab','engin
   .replace(/^import .*$/gm,'').replace(/^export /gm,''))
 const script=`(function(){'use strict';\n${modules.join('\n')}\n})();`
 new Script(script)
-const html=read('index.html')
+const html=read('index.html').replace(/<link rel="preload".*?>/,'')
   .replaceAll('./sun.svg',logo).replace(/<script type="importmap".*<\/script>/,'')
   .replace('<link rel="stylesheet" href="./style.css">',()=>'<style>'+read('style.css').replace(/^@font-face.*$/gm,'')+'</style>')
   .replace('<script type="module" src="./app.mjs"></script>',()=>'<script>'+script+'</script>')

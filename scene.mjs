@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {OrbitControls} from './OrbitControls.js'
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 
 // Coordinates in metres. Columns run across X and row numbers increase toward +Z.
 export function mount(host,pick,hero=false){

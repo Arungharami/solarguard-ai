@@ -1,3 +1,4 @@
+import {gzipSync} from 'node:zlib'
 import chromium from '@sparticuz/chromium'
 import {chromium as engine} from 'playwright-core'
 import {createServer} from 'node:http'
@@ -9,7 +10,10 @@ const server=createServer((req,res)=>{
  try {
  const content=readFileSync(path)
  res.setHeader('Content-Type',({'.mjs':'text/javascript','.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.woff2':'font/woff2'})[extname(path)]||'application/octet-stream')
- res.end(content)
+ if(/gzip/.test(req.headers['accept-encoding']??'') && /\.(css|mjs|html|svg)$/.test(path)){
+   res.setHeader('Content-Encoding','gzip')
+   res.end(gzipSync(content))
+ }else res.end(content)
  }catch{res.writeHead(404).end()}
 })
 await new Promise(done=>server.listen(0,'127.0.0.1',done))
@@ -38,7 +42,7 @@ try{
  const go=async route=>{
   await page.goto(root+'#'+route)
   await page.waitForSelector('#content h1')
-  await page.waitForTimeout(60)
+  await page.waitForTimeout(90)
  }
  await page.waitForTimeout(1800)
  log.push({webgl:await page.locator('canvas').count(),font:await page.evaluate(()=>document.fonts.check('16px Geist'))})
