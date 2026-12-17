@@ -94,14 +94,14 @@ export function mount(host,pick,hero=false){
  box(scene,'#235796',3.67,2.56,-2,.33,.06,.32).rotation.x=.38
  wire(scene,'#263543',[[4,1.1,2],[4,.12,1.6],[4,.12,-1.6],[4,1.36,-2]])
  const ray=new T.Raycaster()
- let frameId,disposed=false,last
+ let frameId,disposed=false,last,motion
  const draw=()=>{
    if(!disposed&&!frameId)frameId=requestAnimationFrame(()=>{frameId=0;renderer.render(scene,camera)})
  }
  const resize=()=>{
   const w=host.clientWidth,h=host.clientHeight
   if(!w||!h)return
-  const a=w/h,b=Math.max(hero?4.36:5.95,(hero?6.4:6.95)/a)
+  const a=w/h,b=Math.max(hero?4.36:(camera.position.y>16?5.8:4.68),(hero?6.4:6.12)/a)
   Object.assign(camera,{left:-a*b,right:a*b,top:b,bottom:-b})
   camera.updateProjectionMatrix();renderer.setSize(w,h,false);draw()
  }
@@ -109,9 +109,21 @@ export function mount(host,pick,hero=false){
  observer.observe(host)
  controls.addEventListener('change',draw)
  function orient(view){
-  const positions={iso:hero?[8,6.3,12]:[8,11,12],top:[0,18,.01],front:[0,2,17],side:[17,2,0]}
-  camera.position.set(...positions[view]);camera.zoom=1;controls.target.set(.2,.8,0)
-  controls.update();resize()
+  const positions={iso:hero?[8,6.3,12]:[8,8.2,12],top:[0,18,.01],front:[0,2,17],side:[17,2,0]}
+  cancelAnimationFrame(motion)
+  const end=new T.Vector3(...positions[view]), start=camera.position.clone()
+  const origin=controls.target.clone(),target=new T.Vector3(.2,.8,0)
+  const zoom=camera.zoom, now=performance.now()
+  const duration=!start.length() || matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 245
+  function animate(time){
+    const t=duration?Math.max(0,Math.min(1,(time-now)/duration)):1
+    const f=t*t*(3-2*t)
+    camera.position.lerpVectors(start,end,f)
+    controls.target.lerpVectors(origin,target,f);camera.zoom=zoom+(1-zoom)*f
+    controls.update();resize()
+    if(t<1)motion=requestAnimationFrame(animate)
+  }
+  animate(now)
  }
  orient('iso')
  function hit(e){
@@ -134,21 +146,21 @@ export function mount(host,pick,hero=false){
    const active=row.affected.includes(id),chosen=selected===id
    const v=glass.material
    const level=row.expected>1e-7?row.modules[id]*24/row.expected:0
-   v.color.set(row.missing?'#797f86':'#ffffff')
+   v.color.set(row.missing?'#797f86':active&&layer==='faults'?'#ff9c31':'#ffffff')
    v.emissive.set('#000000')
-   if(layer==='faults' && active)v.emissive.set('#ce560a')
+   if(layer==='faults' && active)v.emissive.set('#da7610')
    if(layer==='power'&&!row.missing)v.emissive.setHSL(.055+.45*Math.max(0,Math.min(1,level)),.85,.23)
-   if(chosen)v.emissive.add(new T.Color('#187fb8'))
+   if(chosen)v.emissive.add(new T.Color('#45494f'))
    frame.material=mat(chosen?'#36deff':active&&layer==='faults'?'#ffac35':'#c1d0da')
    glass.position.y=explode?.54:.024
    junction.position.y=explode?-.48:-.078
    flag.position.y=glass.position.y+.03
    flag.visible=active && layer==='faults'
-   border.visible=chosen
+   border.position.y=glass.position.y; border.visible=chosen
   }
   draw()
  },dispose(){
-  disposed=true;cancelAnimationFrame(frameId);observer.disconnect();controls.dispose()
+  disposed=true;cancelAnimationFrame(motion);cancelAnimationFrame(frameId);observer.disconnect();controls.dispose()
   scene.traverse(m=>{m.geometry?.dispose();m.material?.dispose()})
   texture.dispose();sun.shadow.dispose();renderer.dispose();canvas.remove()
  }}

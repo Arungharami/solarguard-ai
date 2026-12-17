@@ -36,6 +36,8 @@ function choose(id){
 }
 function setupScene(hero=false){
  const id=++generation, host=$('#scene')
+ paintScene(hero)
+ if($('#webTools'))$('#webTools').hidden=true
  function fail(){
   if(id!==generation)return
   scene?.dispose();scene=null
@@ -56,7 +58,7 @@ function setupScene(hero=false){
 }
 function paintScene(hero){
  const row=rowAt()
- if(scene)scene.update(row,hero?null:selected,hero?'glass':layer,hero?false:exploded,hero?135:angle)
+ if(scene)scene.update(row,hero?null:selected,hero?'faults':layer,hero?false:exploded,hero?135:angle)
  else {
   const old=document.activeElement?.dataset.id
   $('#fallback').innerHTML=twin(row,hero?null:selected,false)
@@ -84,7 +86,8 @@ function home(){
   <h1>See where solar<br>energy is <em>being lost.</em></h1>
   <p>Explore photovoltaic performance, investigate unexpected energy losses and evaluate intelligent monitoring through an interactive solar digital twin.</p>
   <div class="actions"><a class="button orange" href="#simulator">Launch Interactive Lab ${icon('arrow')}</a><a class="ghost" href="#research">Explore Research</a></div></div>
-  <div class="heroTag">${icon('place')} ${site} &nbsp; / &nbsp; 24 modules &nbsp; / &nbsp; 9.6 kWp</div>
+  <a class="annotation" href="#twin"><span></span>${rowAt().missing?'No readings':rowAt().affected.length?rowAt().affected.length+' affected':'Inspect array'} ↗</a>
+ <div class="heroTag">${icon('place')} ${site} &nbsp; / &nbsp; 24 modules &nbsp; / &nbsp; 9.6 kWp</div>
   <button class="tour" id="tour">${icon('play')} Guided demo · 60 s</button>
  </section>
  <section class="metrics" id="stats">${stats(rows,index)}</section>
@@ -121,7 +124,7 @@ function bindTime(render){
 }
 function compare(){
  const previous=index
- let split=50
+ 
  const sets=['cloud','shade'].map(scenario=>run({...defaults,scenario}))
  $('#content').innerHTML=`<div class="spread"><div><h1>Cloud or fault?</h1><p>Same array, same clock. Follow the reference sensor as the output changes.</p></div><button id="replay" class="primary">${icon('play')} Replay 60 s</button></div>
  <div id="caption" class="callout"></div>
@@ -157,7 +160,6 @@ const params=[
  ['severity','Severity',0,100,1,'%'],['tariff','Energy value',0,.6,.01,'$/kWh'],
  ['start','Event start',6,17.5,.5,''],['end','Event end',6.5,18,.5,''],['years','Exposure',1,30,1,'years']
 ]
-function panelSelect(){return allOptions()}
 function allOptions(){return Array.from({length:24},(_,i)=>option(i,moduleId(i),i===selected)).join('')}
 function monitor(){
  $('#content').innerHTML=`<div class="spread"><h1>${page==='simulator'?'Fault simulator':page==='twin'?'Digital twin':page==='finance'?'Loss economics':'Array monitor'}</h1>
@@ -171,12 +173,12 @@ function monitor(){
  <select id="layer" aria-label="Module overlay">${[['faults','Faults'],['power','Performance'],['connections','Connections'],['glass','Glass']].map(([k,n])=>option(k,n,k===layer)).join('')}</select>
  <button id="explode" aria-pressed="${exploded}">Explode</button><button id="resetView" aria-label="Reset camera and lighting">${icon('reset')}</button></div>
  <label>Sun angle<input id="angle" aria-label="Visual sun angle" type="range" min="0" max="180"></label></div>
- <div id="conditions"></div></section>
+ <div class="spread"><div id="conditions"></div><strong id="moduleLabel"></strong></div></section>
  <section class="card graph"><div class="spread"><h2>Power profile</h2>
  <select id="window" aria-label="Chart range"><option value="12">Full day</option><option value="6">6 hours</option><option value="3">3 hours</option></select></div>
  ${legend()}<div id="plot"></div>${timeline()}<div id="difference"></div></section></div>
  <div class="callout" id="diagnosis"></div>
- <div class="cols"><details class="card" id="inspect" open><summary>Module inspector</summary><select id="selector" aria-label="Module">${panelSelect()}</select><div id="readout"></div></details>
+ <div class="cols"><details class="card" id="inspect" open><summary>Module inspector</summary><select id="selector" aria-label="Module">${allOptions()}</select><div id="readout"></div></details>
  <details id="parameters" class="card" open><summary>Scenario settings</summary>
  <div id="controls">${params.map(([k,n,min,max,step])=>`<label id="field-${k}">${n}<output for="${k}"></output><input id="${k}" type="range" min="${min}" max="${max}" step="${step}"></label>`).join('')}</div>
  <details id="targets"><summary>Affected modules</summary><div class="moduleGrid">${Array.from({length:24},(_,i)=>`<button data-idx="${i}">${moduleId(i)}</button>`).join('')}</div></details>
@@ -207,13 +209,13 @@ function monitor(){
   config.targets=a.includes(i)?a.filter(x=>x!==i):[...a,i]
   update()
  })
- on('reset','click',()=>{stop();site='Boca Raton';selected=8;config={...defaults};index=90;$('#window').value='12';update()})
+ on('reset','click',()=>{stop();site='Boca Raton';selected=8;config={...defaults};index=90;$('#window').value='12';rate=300;$('#speed').value='300';angle=undefined;exploded=false;layer='faults';$('#layer').value=layer;$('#camera').value='iso';$('#explode').setAttribute('aria-pressed',false);scene?.orient('iso');update()})
  const state=()=>JSON.stringify({config,site,index,selected},null,2)
  on('save','click',()=>notify(storage('case',state())?'Saved on this device':'Local storage is unavailable'))
  on('restore','click',()=>{
   try{
    const data=JSON.parse(storage('case'))
-   if(!data||!Object.hasOwn(scenarios,data.config.scenario)||data.config.end<=data.config.start||params.some(([k,,lo,hi])=>!Number.isFinite(data.config[k])||data.config[k]<lo||data.config[k]>hi)||!Array.isArray(data.config.targets)||data.config.targets.some(i=>!Number.isInteger(i)||i<0||i>23)||![data.index,data.selected].every(Number.isInteger)||data.index<0||data.index>144||data.selected<0||data.selected>23||!['Boca Raton','Hot rooftop','Cool test bed'].includes(data.site))throw Error()
+   if(!data||typeof data.config.scenario!=='string'||!Object.hasOwn(scenarios,data.config.scenario)||data.config.end<=data.config.start||params.some(([k,,lo,hi])=>!Number.isFinite(data.config[k])||data.config[k]<lo||data.config[k]>hi)||!Array.isArray(data.config.targets)||data.config.targets.some(i=>!Number.isInteger(i)||i<0||i>23)||![data.index,data.selected].every(Number.isInteger)||data.index<0||data.index>144||data.selected<0||data.selected>23||!['Boca Raton','Hot rooftop','Cool test bed'].includes(data.site))throw Error()
    stop();({config,site,index,selected}=data);update();notify('Scenario restored')
   }catch{notify('Save a valid scenario first')}
  })
@@ -278,6 +280,7 @@ function renderMonitor(){
  $('#plot').innerHTML=chart(rows,index,+$('#window').value)
  $('#angle').value=angle??(r.t-6)*15
  $('#selector').value=i
+ $('#moduleLabel').textContent=moduleId(i)+' · '+(a==null?'No data':num(a*1000,1)+' W')
  $('#conditions').textContent=(r.missing?'No data':r.affected.length+' affected')+' · '+num(r.irradiance,0)+' W/m² · '+num(r.temp,1)+' °C'+(scene&&layer==='power'?' · Orange low / teal high':'')
  $('#difference').textContent='Power gap '+num(r.deficit)+' kW · '+num(r.ratio==null?null:100*r.ratio,1)+'% of expected'
  $('#diagnosis').innerHTML=`<b>Scenario · ${scenarios[s].name} &nbsp; / &nbsp; ${r.missing?'No reading':r.referenceError?'Apparent gap only':r.affected.length?r.affected.map(moduleId).join(', '):'No modules flagged'}</b>

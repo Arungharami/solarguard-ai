@@ -241,3 +241,15 @@ footer{padding:32px 0;flex-wrap:wrap}
  .card,.arrayCard,.callout{break-inside:avoid}
  .arrayCard{print-color-adjust:exact}
 }
+.annotation{position:absolute;top:19%;left:56%;padding:8px 13px;color:white;background:#0a1e35e8;border:1px solid #fff4;border-radius:8px;font-size:13px;display:flex;align-items:center;gap:8px}
+.annotation span{width:8px;height:8px;background:#ff9b42;border-radius:100%}
+.annotation:hover{background:#0c2642;text-decoration:none}
+#moduleLabel{font:500 13px Mono,monospace;color:#fff}
+.hero .intro{z-index:1}
+.hero .intro .actions{width:94%}
+#scene canvas{animation:show3d .2s ease-out}
+@media(prefers-reduced-motion:no-preference){@keyframes show3d{from{opacity:.3}to{opacity:1}}}
+@media(max-width:980px){.annotation{left:auto;right:6%;top:12%}}
+@media(max-width:760px){.annotation{left:5%;right:auto;top:auto;bottom:216px;font-size:11px}}
+#arrayCard:fullscreen #scene{flex:1}
+@media(max-width:360px){.annotation{bottom:199px}.hero .intro .actions{width:100%}}

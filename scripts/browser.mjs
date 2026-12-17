@@ -18,7 +18,7 @@ mkdirSync('dist/qa',{recursive:true})
 const log=[]
 let browser
 try{
- browser=await engine.launch({args:chromium.args,executablePath:await chromium.executablePath(),headless:true})
+ browser=await engine.launch({args:[...chromium.args,'--remote-debugging-port=9234','--remote-debugging-address=127.0.0.1'],executablePath:await chromium.executablePath(),headless:true})
  const page=await browser.newPage({viewport:{width:1440,height:960}})
  page.setDefaultTimeout(6500)
  page.on('pageerror',e=>log.push(e.stack))
@@ -33,6 +33,8 @@ try{
  }
  const expect=(ok,msg)=>{if(!ok)throw Error(msg)}
  await page.goto(root)
+ await page.evaluate(()=>document.fonts.ready)
+ log.push({geists:await page.evaluate(()=>[...document.fonts].map(x=>[x.family,x.status]))})
  const go=async route=>{
   await page.goto(root+'#'+route)
   await page.waitForSelector('#content h1')
@@ -59,6 +61,9 @@ try{
   await pick('camera','top');await pick('layer','power')
   await page.click('#explode');await page.click('#resetView')
  }
+ const downloading=page.waitForEvent('download')
+ await page.click('#export')
+ expect((await downloading).suggestedFilename().endsWith('.csv'),'download')
  await page.click('#save')
  await pick('scenario','bias')
  await page.click('#restore')
@@ -79,6 +84,9 @@ try{
  await page.waitForSelector('#sample')
  expect((await page.innerText('#analysis')).includes('2.50'),'file')
  await go('engineering');await page.click('[data-layer="5"]')
+ await go('proposal')
+ const pdf=await page.request.get(root+'Janke-SolarGuard-2027.pdf')
+ expect(pdf.ok()&&(await pdf.body()).subarray(0,4).toString()==='%PDF','PDF')
  await go('budget');await page.locator('#budgetList input').first().fill('25000')
  expect(await page.isDisabled('#saveBudget'),'limit')
  log.push('controls passed')
@@ -96,6 +104,11 @@ try{
  await page.goto(root+'SolarGuard-AI.html')
  await page.waitForSelector('#fallback svg')
  log.push('complete')
+ try {
+   const lighthouse=(await import('lighthouse')).default
+   const {lhr}=await lighthouse(root,{port:9234,logLevel:'error',onlyCategories:['performance','accessibility','best-practices'],maxWaitForLoad:15000,throttlingMethod:'provided'})
+   log.push({scores:Object.fromEntries(Object.entries(lhr.categories).map(([k,v])=>[k,v.score])),lcp:lhr.audits['largest-contentful-paint'].numericValue,cls:lhr.audits['cumulative-layout-shift'].numericValue,failures:Object.values(lhr.audits).filter(a=>a.score===0).map(a=>a.id).slice(0,15)})
+ }catch(e){log.push('Audit unavailable '+e.message.slice(0,160))}
 }catch(e){log.push(e.stack)}
 finally{
  console.log(JSON.stringify(log))
