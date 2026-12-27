@@ -11,3 +11,6 @@ data/private/
 SolarGuard-AI.html
 dist/
 artifacts/
+
+.venv/
+results.csv
