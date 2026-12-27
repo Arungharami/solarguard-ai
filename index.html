@@ -1,60 +1,29 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#f4f6f9">
-<title>SolarGuard AI · Solar research dashboard</title>
-<link rel="stylesheet" href="./style.css">
+<meta name="theme-color" content="#102544">
+<title>SolarGuard AI · PV research studio</title>
 <link rel="icon" href="./sun.svg">
+<link rel="stylesheet" href="./style.css">
 </head>
 <body>
-<header><div class="wrap bar">
-<a class="brand" href="#overview"><img src="./sun.svg" width="34" height="34" alt="">SolarGuard <b>AI</b></a>
+<a href="#main" class="skip">Skip to workspace</a>
+<aside id="rail">
+<a class="brand" href="#overview"><img src="./sun.svg" alt="" width="31" height="31">SolarGuard <span>AI</span></a>
 <nav aria-label="Workspace"></nav>
-<div class="mode"><i></i> Simulation mode</div>
-</div></header>
-<main class="wrap">
-<div class="intro">
-<div><h1></h1><div id="site"></div></div>
-<div class="actions">
-<label class="select"><span data-icon="layers"></span><select aria-label="Simulation scenario" id="scenario"></select><span data-icon="down"></span></label>
-<button id="export" class="primary"><span data-icon="download"></span>Export CSV</button>
+<a href="#team" class="person"><b>AG</b><span>Arun K. Gharami<small>Research &amp; development</small></span></a>
+</aside>
+<div id="screen">
+<header><button id="menu" aria-expanded="false" aria-label="Open navigation" aria-controls="rail"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+<div id="crumb"></div><span class="state">Simulation mode</span>
+<button id="theme" aria-label="Toggle color theme" title="Toggle color theme"></button>
+<button id="demo" class="primary" aria-label="Launch Research Demo"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1L15 8 3 15Z"/></svg><span>Launch Research Demo</span></button></header>
+<div id="guide" hidden></div>
+<main id="main" tabindex="-1"></main>
+<footer>SolarGuard AI 2.0 &nbsp; / &nbsp; Independent research prototype <span>No live equipment connected</span></footer>
 </div>
-</div>
-<div id="stats"></div>
-<div class="workspace">
-<section class="twin" id="twin">
-<div class="heading"><h2>Array digital twin</h2>
-<div class="tools">
-<button id="rotate" aria-label="Rotate array" title="Rotate array" data-icon="rotate"></button>
-<button id="expand" aria-label="Expand array" title="Expand array"></button>
-</div></div>
-<div id="array"></div>
-<div class="key"><span><i></i><span id="normal"></span> normal</span><span><i></i><span id="affected"></span> affected</span><span class="right" id="hint">Select a module</span></div>
-</section>
-<section class="profile">
-<div class="heading"><h2>Power profile</h2><select aria-label="Chart window" id="window"><option value="12">Full day</option><option value="6">6 hours</option><option value="3">3 hours</option></select></div>
-<div class="legend"><span><i></i>Output</span><span><i></i>Expected</span><span class="right">kW</span></div>
-<div id="plot" title="Click to inspect a time"></div>
-<div class="playback">
-<button id="play" aria-label="Play simulation"></button>
-<output for="time" id="timeLabel"></output>
-<input id="time" type="range" min="0" max="144" step="1" value="90" aria-label="Simulation time">
-<button id="restart" aria-label="Restart day" title="Restart day" data-icon="reset"></button>
-</div>
-</section>
-<section class="detail" id="module"></section>
-<section class="detail" id="settings">
-<div class="heading"><h2>Scenario parameters</h2><button id="reset">Reset defaults</button></div>
-<div id="controls"></div>
-<p id="conditions"></p>
-</section>
-</div>
-<section id="insight"></section>
-<div id="lab"></div>
-</main>
-<footer class="wrap"><span>SolarGuard AI &nbsp; / &nbsp; Research prototype</span><span>Simulated data · No live equipment connected</span></footer>
 <script type="module" src="./app.mjs"></script>
 </body>
 </html>

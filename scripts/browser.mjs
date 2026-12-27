@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict'
 import chromium from '@sparticuz/chromium'
 import {chromium as engine} from 'playwright-core'
 import {createServer} from 'node:http'
@@ -27,17 +28,73 @@ try{
  const shot=async name=>{
    const bytes=await page.screenshot({type:'jpeg',quality:87,fullPage:true})
    writeFileSync('dist/qa/'+name+'.jpg',bytes)
-   const b64=bytes.toString('base64')
-   for(let i=0;i<b64.length;i+=30000)writeFileSync('dist/qa/'+name+i+'.txt',b64.slice(i,i+30000))
-   log.push([name,b64.length])
  }
  await page.goto(root)
- await page.waitForTimeout(900)
+ await page.waitForSelector('#array [data-id]')
  await shot('desktop')
- await page.setViewportSize({width:390,height:844})
- await shot('mobile')
+ for(const width of [360,390,768,1440]){
+  await page.setViewportSize({width,height:900})
+  if(width===390){
+    await page.click('#menu')
+    await page.click('a[href="#study"]')
+    await page.waitForSelector('#caseB')
+    await page.click('#caseB')
+    await page.waitForSelector('#numbers')
+    assert.match(await page.innerText('#decision'),/Check references/)
+    await page.click('#theme')
+  }
+  if(width===768)await page.click('#theme')
+  for(const route of await page.locator('nav a').evaluateAll(items=>items.map(x=>x.hash))){
+   await page.goto(root+route)
+   await page.waitForSelector('nav a[href="'+route+'"][aria-current]',{state:"attached"})
+   assert.ok(await page.locator('main h1').count(),route)
+   const size=await page.evaluate(()=>document.body.scrollWidth)
+   if(size>width+1)log.push(['overflow',route,size,width])
+   if(width===390&&route==='#overview')await shot('mobile')
+   if(width===1440&&route==='#sensors')await shot('sensors')
+   assert.doesNotMatch(await page.locator('main').innerText(),/NaN|undefined|Infinity/)
+  }
+ }
+ await page.goto(root+'#overview')
+ await page.waitForSelector('#scenario')
+ await page.selectOption('#scenario','shade')
+ await page.locator('[data-id="8"]').click()
+ await page.waitForSelector('#module')
+ assert.match(await page.innerText('#module'),/PV-09/)
+ await page.click('#flat')
+ await page.goto(root+'#simulator')
+ await page.selectOption('#scenario','missing')
+ assert.match(await page.innerText('#decision'),/Defer/)
+ await page.selectOption('#minutes','15')
+ await page.click('#demo')
+ await page.click('#exit')
+ assert.equal(await page.inputValue('#minutes'),'15')
+ await page.goto(root+'#sensors')
+ await page.click('[data-bias="5"]')
+ assert.match(await page.innerText('#summary'),/784/)
+ await page.click('#demo')
+ await page.click('#pause')
+ for(let i=1;i<6;i++)await page.click('#next')
+ await page.waitForSelector('#financial')
+ await page.click('#exit')
+ await page.goto(root+'#hardware')
+ await page.click('#compare')
+ assert.match(await page.innerText('#quant'),/2646/)
+ await page.goto(root+'#lab')
+ await page.click('#repeat')
+ await page.waitForSelector('#repeat:enabled')
+ assert.match(await page.innerText('#repeats'),/percentile/)
+ await page.goto(root+'SolarGuard-AI.html')
+ await page.waitForSelector('#array [data-id]')
+ await page.click('#demo')
+ await page.click('#exit')
+ await page.goto(root+'SolarGuard-AI.html#study')
+ await page.waitForSelector('#caseA')
+ await page.click('#caseA')
+ await page.waitForSelector('#module')
+ if(log.length)throw Error('Check QA log')
  log.push('complete')
-}catch(e){log.push(e.stack)}
+}catch(e){log.push(e.stack);if(process.env.TEST_BROWSER==='1')process.exitCode=1}
 finally{
  console.log(JSON.stringify(log))
  writeFileSync('dist/qa/result.json',JSON.stringify(log))

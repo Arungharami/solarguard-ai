@@ -1,175 +1,82 @@
-import {defaults, run, scenarios, keys, count, moduleId, csv, clock} from './model.mjs'
-import {experiment} from './experiment.mjs'
 import {icon} from './icons.mjs'
-import {stats, chart, bounds, twin} from './views.mjs'
-
-const $ = selector=>document.querySelector(selector)
-const pages = {overview:'Overview',twin:'Digital twin',simulator:'Fault simulator',lab:'Research lab'}
-let config={...defaults}, rows=run(config), index=90, selected=null, rotation=false, timer, page
-$('nav').innerHTML=Object.entries(pages).map(([key,name])=>`<a href="#${key}">${icon(key)}${name}</a>`).join('')
-document.querySelectorAll('[data-icon]').forEach(element=>element.innerHTML=icon(element.dataset.icon))
-$('#site').innerHTML=icon('place')+'Boca Raton, FL <b>·</b> 9.6 kWp <b>·</b> 24 modules'
-$('#scenario').innerHTML=keys.map(k=>`<option value="${k}">${scenarios[k].name}</option>`).join('')
-const params=[
-  ['sunlight','Peak irradiance',400,1000,10,'W/m²'],
-  ['temperature','Peak cell temperature',25,70,1,'°C'],
-  ['severity','Loss on affected modules',0,100,1,'%'],
-  ['tariff','Energy value',0,0.6,0.01,'$/kWh'],
-  ['start','Event start',6,17.5,0.5,''],
-  ['end','Event end',6.5,18,0.5,''],
+import {monitor,stopPlay,preset,rememberView} from './monitor.mjs'
+import {research} from './lab.mjs'
+import {resources} from './resources.mjs'
+import {$,btn} from './ui.mjs'
+const groups={
+ 'Plant simulation':{overview:'Overview',twin:'Digital twin',simulator:'Fault simulator'},
+ 'Experiments':{sensors:'Sensor reliability',lab:'AI research lab',maintenance:'Maintenance',energy:'Energy & cost',impact:'Sustainability',hardware:'Embedded systems'},
+ 'Research':{study:'Research overview',data:'Datasets & runs',methods:'Methodology',papers:'Publications',grant:'Grant proposal',team:'Researcher'}
+}
+const symbols={study:'overview',sensors:'gauge',maintenance:'alert',energy:'power',impact:'sun',hardware:'layers',data:'download',methods:'check',papers:'layers',grant:'loss',team:'place'}
+$('nav').innerHTML=Object.entries(groups).map(([label,items])=>'<h3>'+label+'</h3>'+Object.entries(items).map(([key,name])=>`<a href="#${key}">${icon(symbols[key]||key)}${name}</a>`).join('')).join('')
+function menu(open){
+ document.body.classList.toggle('opened',open);$('#menu').setAttribute('aria-expanded',open);$('#menu').setAttribute('aria-label',open?'Close navigation':'Open navigation')
+}
+$('#menu').onclick=()=>menu(!document.body.classList.contains('opened'))
+document.addEventListener('click',e=>{if(!e.target.closest('#menu')&&!e.target.closest('#rail')||e.target.closest('#rail a'))menu(false)})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){menu(false);if(timer)finish()}})
+function theme(dark){
+ document.body.classList.toggle('night',dark);$('#theme').innerHTML=dark?icon('sun'):'<svg viewBox="0 0 24 24" width="18" height="18"><path d="M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z" fill="none" stroke="currentColor" stroke-width="2"/></svg>'
+ try{localStorage.setItem('sg-dark',String(dark))}catch{}
+}
+let dark=false
+try{dark=localStorage.getItem('sg-dark')==='true'}catch{}
+theme(dark);$('#theme').onclick=()=>theme(!document.body.classList.contains('night'))
+const scenes=[
+ ['overview','clear','Normal operation','Compare the target with the two estimates. All three follow the daylight curve.'],
+ ['overview','cloud','Passing clouds','Both arrays respond to lower sunlight. There is no unexplained deficit.'],
+ ['overview','shade','Local shading','The orange panels show the injected loss. The rule sees a persistent array deficit and cannot locate the panels.'],
+ ['sensors','bias','Sensor malfunction','A +5% reference error makes healthy readings look faulty. Compare logistic regression with the fixed rule.'],
+ ['overview','bias','Check before dispatch','The neighboring array agrees with the target. Check the reference sensor and shared operating limits.'],
+ ['impact','shade','What could recovery be worth?','This estimate subtracts monitoring energy. The next steps are a measured shading test and an independent site.']
 ]
-$('#controls').innerHTML=params.map(([k,label,min,max,step])=>`<label id="field-${k}"><span>${label}</span><output for="${k}"></output>
-<input type="range" id="${k}" min="${min}" max="${max}" step="${step}"></label>`).join('')
-function update() {
-  rows=run(config)
-  $('#scenario').value=config.scenario
-  for(const [key,,,,,unit] of params) {
-    const value=config[key]
-    $('#'+key).value=value
-    $('#field-'+key+' output').textContent=unit ? value+' '+unit : clock(value)
-  }
-  $('#field-severity span').textContent=config.scenario==='cloud'?'Cloud attenuation':'Loss on affected modules'
-  $('#field-severity').hidden=['clear','outage'].includes(config.scenario)
-  $('#field-start').hidden=$('#field-end').hidden=config.scenario==='clear'
-  render()
+let timer,elapsed=0,paused,stored
+function loadPage(key){
+ const group=Object.keys(groups).find(g=>Object.hasOwn(groups[g],key))||'Plant simulation'
+ if(!Object.hasOwn(groups[group],key))key='overview'
+ stopPlay();menu(false)
+ for(const a of document.querySelectorAll('nav a'))if(a.hash==='#'+key)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')
+ $('#crumb').innerHTML=group+' &nbsp; / &nbsp; <b>'+groups[group][key]+'</b>'
+ document.title=groups[group][key]+' · SolarGuard AI'
+ if(group==='Plant simulation')monitor(key)
+ else if(['sensors','lab'].includes(key))research(key)
+ else resources(key)
+ window.scrollTo(0,0)
 }
-function render() {
-  const row=rows[index], fullDay=rows.at(-1), scenario=scenarios[config.scenario]
-  const focus=document.activeElement?.dataset.id
-  $('#stats').innerHTML=stats(rows,index)
-  $('#time').value=index
-  $('#timeLabel').textContent=clock(row.t)
-  $('#time').setAttribute('aria-valuetext',clock(row.t))
-  $('#plot').innerHTML=chart(rows,index,Number($('#window').value))
-  $('#array').innerHTML=twin(row,selected,rotation)
-  if(focus!==undefined) $('#array [data-id="'+focus+'"]').focus({preventScroll:true})
-  $('#affected').textContent=row.affected.length
-  $('#normal').textContent=count-row.affected.length
-  $('#hint').textContent=row.irradiance.toFixed(0)+' W/m²  ·  '+row.temp.toFixed(1)+' °C'
-  const flagged=row.affected.length>0 && row.expected>0.001
-  const cloud=config.scenario==='cloud' && row.t>config.start && row.t<config.end && config.severity>0
-  const message=flagged ? scenario.name+' · '+row.affected.length+' modules affected'
-    : row.expected<0.001 ? 'No solar input' : cloud ? 'Cloud cover · output tracks sunlight' : 'Output matches expected power'
-  const detail=flagged ? `Power is ${(100*(1-row.ratio)).toFixed(1)}% below the ${row.expected.toFixed(2)} kW reference. ${scenario.advice}`
-    :config.scenario==='clear'||cloud ? scenario.advice : 'The simulated event runs from '+clock(config.start)+' to '+clock(config.end)+'. Move the time slider to inspect it.'
-  $('#insight').className=flagged?'alert':'ok'
-  $('#insight').innerHTML=`<span class="badge">${icon(flagged?'alert':'check')}</span><div><h3>${message}</h3><p>${detail}</p></div>
-  <a href="${page==='simulator'?'#overview':'#simulator'}">${page==='simulator'?'View overview':'Adjust simulation'} ${icon('arrow')}</a>`
-  $('#conditions').textContent='Full-day loss: '+fullDay.loss.toFixed(2)+' kWh ($'+fullDay.cost.toFixed(2)+'). Adjustments apply to the whole simulated day.'
-  if(page==='twin') {
-    const i=selected??0, watts=row.modules[i]*1000, expected=row.expected*1000/count
-    $('#module').innerHTML=`<div class="heading"><h2>Module inspector</h2><strong>${moduleId(i)}</strong></div>
-    <p>Select any panel in the array to examine its output at ${clock(row.t)}.</p>
-    <dl>${[['Array position','Row '+(1+Math.floor(i/6))+' · Column '+(1+i%6)],['Scenario status',row.affected.includes(i)?scenario.name:'Normal'],['Rated power','400 W'],['Expected power',expected.toFixed(1)+' W'],['Simulated output',watts.toFixed(1)+' W'],['Power deficit',Math.max(0,expected-watts).toFixed(1)+' W']].map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
-    <p>Current time <b>${clock(row.t)}</b> · <a href="#overview">Change time in overview</a></p>`
-  }
+function slide(){
+ const i=Math.floor(elapsed/30),[page,name,title,desc]=scenes[i]
+ preset(name);loadPage(page)
+ if(i<3||i===4){
+  const time=$('#time')
+  time.value=84;time.dispatchEvent(new Event('input'))
+ }
+ if(i===3){$('#zero').click();$('[data-bias="5"]').click()}
+ $('#guide').innerHTML=`<div><strong>0${i+1} / 06 &nbsp; ${title}</strong><p>${desc}</p></div><div class="actions">${btn('prev','Previous')+btn('pause',paused?'Resume':'Pause')+btn('next',i===5?'Finish':'Next')+btn('again','Restart')+btn('fs','Full screen')+btn('exit','Exit')}</div><progress max="180" value="${elapsed}" aria-label="Demo elapsed seconds"></progress>`
+ $('#pause').onclick=()=>{paused=!paused;$('#pause').textContent=paused?'Resume':'Pause'}
+ $('#prev').onclick=()=>{elapsed=Math.max(0,(i-1)*30);slide()}
+ $('#next').onclick=()=>{if(i===5)return finish();elapsed=(i+1)*30;slide()}
+ $('#again').onclick=()=>{elapsed=0;slide()}
+ $('#fs').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()
+ $('#exit').onclick=finish
 }
-function showPage() {
-  page=location.hash.slice(1)
-  if(!Object.hasOwn(pages,page)) page='overview'
-  stop()
-  document.body.dataset.page=page
-  for(const a of document.querySelectorAll('nav a')) {
-    if(a.hash==='#'+page) a.setAttribute('aria-current','page')
-    else a.removeAttribute('aria-current')
-  }
-  $('h1').textContent=page==='overview'?'System overview':pages[page]
-  $('#expand').innerHTML=icon(page==='twin'?'collapse':'expand')
-  $('#expand').title=page==='twin'?'Return to overview':'Inspect modules'
-  $('#expand').setAttribute('aria-label',$('#expand').title)
-  if(page==='twin' && selected===null) selected=rows[index].affected[0]??0
-  if(page==='lab' && !$('#lab').children.length) research()
-  update()
-  window.scrollTo(0,0)
+function finish(){
+ clearInterval(timer);timer=null;$('#guide').hidden=true
+ if(document.fullscreenElement)document.exitFullscreen()
+ document.body.classList.remove('demo')
+ stored?.()
+ loadPage(location.hash.slice(1))
 }
-function stop() {
-  clearInterval(timer)
-  timer=null
-  $('#play').innerHTML=icon('play')
-  $('#play').setAttribute('aria-label','Play simulation')
+$('#demo').onclick=()=>{
+ if(timer)return
+ stored=rememberView();elapsed=0;paused=false;$('#guide').hidden=false;document.body.classList.add('demo')
+ slide()
+ timer=setInterval(()=>{if(paused)return
+  elapsed++
+  if(elapsed===180)return finish()
+  if(elapsed%30===0)slide()
+  else $('#guide progress').value=elapsed
+ },1000)
 }
-$('#play').onclick=()=>{
-  if(timer) return stop()
-  if(index===144) index=0
-  $('#play').innerHTML=icon('pause')
-  $('#play').setAttribute('aria-label','Pause simulation')
-  timer=setInterval(()=>{
-    index++
-    render()
-    if(index===144) stop()
-  },300)
-}
-$('#time').oninput=e=>{stop();index=Number(e.target.value);render()}
-$('#window').onchange=render
-$('#plot').onclick=e=>{
-  const rect=$('#plot svg').getBoundingClientRect()
-  const ratio=Math.min(1,Math.max(0,((e.clientX-rect.left)/rect.width*578-34)/510))
-  const [a,b]=bounds(index,Number($('#window').value))
-  stop()
-  index=Math.round(a+ratio*(b-a))
-  render()
-}
-$('#restart').onclick=()=>{stop();index=0;render()}
-$('#scenario').onchange=e=>{
-  stop()
-  config.scenario=e.target.value
-  if(config.scenario!=='clear' && (rows[index].t<=config.start || rows[index].t>=config.end)) index=Math.round(((config.start+config.end)/2-6)*12)
-  update()
-}
-$('#reset').onclick=()=>{stop();config={...defaults};index=90;selected=null;rotation=false;$('#window').value='12';update()}
-$('#controls').oninput=e=>{
-  const key=e.target.id
-  config[key]=Number(e.target.value)
-  if(config.start>=config.end) {
-    if(key==='start') config.end=config.start+0.5
-    else config.start=config.end-0.5
-  }
-  update()
-}
-$('#rotate').onclick=()=>{rotation=!rotation;render()}
-$('#expand').onclick=()=>{location.hash=page==='twin'?'overview':'twin'}
-function selectPanel(e) {
-  const panel=e.target.closest('[data-id]')
-  if(!panel) return
-  e.preventDefault()
-  selected=Number(panel.dataset.id)
-  if(page!=='twin') location.hash='twin'
-  else render()
-}
-$('#array').onclick=selectPanel
-$('#array').onkeydown=e=>{if(['Enter',' '].includes(e.key)) selectPanel(e)}
-$('#export').onclick=()=>{
-  const url=URL.createObjectURL(new Blob([csv(config,rows)],{type:'text/csv'}))
-  const a=document.createElement('a')
-  a.download='solarguard-simulated-'+config.scenario+'.csv'
-  a.href=url
-  a.click()
-  setTimeout(()=>URL.revokeObjectURL(url),1000)
-}
-function research() {
-  $('#lab').innerHTML=`<section class="detail">
-    <h2>Can a small classifier detect hidden losses?</h2>
-    <p>Compare a 10% power deficit rule with logistic regression using the present and previous five-minute deficit fractions. A positive example is a module loss from shading, soiling or an outage. Passing clouds also reduce sunlight at the reference sensor and count as normal.</p>
-    <p>The experiment generates 40 training days and 20 separate test days with variable temperatures, sunlight and ±4% output noise. It skips readings below 100 W/m². Fixed seeds make reruns reproducible. Dashboard controls affect the CSV only, independent of this benchmark.</p>
-    <button id="train" class="primary">${icon('lab')} Run experiment</button><div id="results" aria-live="polite"></div>
-    <p>These scores describe this synthetic generator only. They cannot establish field accuracy or predict future equipment failure.</p>
-  </section>
-  <section class="detail">
-    <h2>Model and validation plan</h2>
-    <p>Each 400 W module uses the same irradiance G and cell temperature T. The reference power is a simplified DC approximation with an assumed temperature coefficient.</p>
-    <code>P = 400 W × (G / 1000) × [1 − 0.004 × (T − 25)]</code>
-    <p>Performance is simulated output divided by expected output. Energy and estimated loss accumulate from 06:00 using five-minute intervals. Costs use the selected flat rate. This model omits inverter clipping, electrical coupling and bypass diode effects.</p>
-    <h3>Next study</h3>
-    <p>Use <a href="https://zenodo.org/records/7828879">Réunion rooftop measurements</a> for a held-out shading test. Reserve entire later days and report event recall, false alarms per day and detection delay. A 24-hour prediction study requires independent, time-stamped fault and repair records.</p>
-  </section>`
-  $('#train').onclick=()=>{
-    const result=experiment()
-    $('#results').innerHTML=`<p>${result.size} held-out five-minute readings</p>
-    <table><thead><tr><th>Method</th><th>Precision</th><th>Recall</th><th>F1</th></tr></thead>
-    <tbody>${[result.rule,result.model].map((m,i)=>`<tr><td>${i?'Logistic':'Fixed rule'}</td>${[m.precision,m.recall,m.f1].map(v=>'<td>'+v.toFixed(3)+'</td>').join('')}</tr>`).join('')}</tbody></table>
-    <p>Classifier errors include ${result.model.fp} false positives and ${result.model.fn} missed readings.</p>`
-    $('#train').textContent='Run again'
-  }
-}
-window.addEventListener('hashchange',showPage)
-showPage()
+window.addEventListener('hashchange',()=>{if(location.hash==='#main')return;if(timer)finish();else loadPage(location.hash.slice(1))})
+loadPage(location.hash.slice(1))
