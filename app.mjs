@@ -1,14 +1,14 @@
 import {icon} from './icons.mjs'
-import {monitor,stopPlay,preset,config} from './monitor.mjs'
+import {monitor,stopPlay,preset,rememberView} from './monitor.mjs'
 import {research} from './lab.mjs'
 import {resources} from './resources.mjs'
 import {$,btn} from './ui.mjs'
 const groups={
  'Plant simulation':{overview:'Overview',twin:'Digital twin',simulator:'Fault simulator'},
  'Experiments':{sensors:'Sensor reliability',lab:'AI research lab',maintenance:'Maintenance',energy:'Energy & cost',impact:'Sustainability',hardware:'Embedded systems'},
- 'Research':{data:'Datasets & runs',methods:'Methodology',papers:'Publications',grant:'Grant proposal',team:'Researcher'}
+ 'Research':{study:'Research overview',data:'Datasets & runs',methods:'Methodology',papers:'Publications',grant:'Grant proposal',team:'Researcher'}
 }
-const symbols={sensors:'gauge',maintenance:'alert',energy:'power',impact:'sun',hardware:'layers',data:'download',methods:'check',papers:'layers',grant:'loss',team:'place'}
+const symbols={study:'overview',sensors:'gauge',maintenance:'alert',energy:'power',impact:'sun',hardware:'layers',data:'download',methods:'check',papers:'layers',grant:'loss',team:'place'}
 $('nav').innerHTML=Object.entries(groups).map(([label,items])=>'<h3>'+label+'</h3>'+Object.entries(items).map(([key,name])=>`<a href="#${key}">${icon(symbols[key]||key)}${name}</a>`).join('')).join('')
 function menu(open){
  document.body.classList.toggle('opened',open);$('#menu').setAttribute('aria-expanded',open);$('#menu').setAttribute('aria-label',open?'Close navigation':'Open navigation')
@@ -31,7 +31,7 @@ const scenes=[
  ['overview','bias','Check before dispatch','The neighboring array agrees with the target. Check the reference sensor and shared operating limits.'],
  ['impact','shade','What could recovery be worth?','This estimate subtracts monitoring energy. The next steps are a measured shading test and an independent site.']
 ]
-let timer,elapsed=0,paused,previous,stored
+let timer,elapsed=0,paused,stored
 function loadPage(key){
  const group=Object.keys(groups).find(g=>Object.hasOwn(groups[g],key))||'Plant simulation'
  if(!Object.hasOwn(groups[group],key))key='overview'
@@ -47,6 +47,10 @@ function loadPage(key){
 function slide(){
  const i=Math.floor(elapsed/30),[page,name,title,desc]=scenes[i]
  preset(name);loadPage(page)
+ if(i<3||i===4){
+  const time=$('#time')
+  time.value=84;time.dispatchEvent(new Event('input'))
+ }
  if(i===3){$('#zero').click();$('[data-bias="5"]').click()}
  $('#guide').innerHTML=`<div><strong>0${i+1} / 06 &nbsp; ${title}</strong><p>${desc}</p></div><div class="actions">${btn('prev','Previous')+btn('pause',paused?'Resume':'Pause')+btn('next',i===5?'Finish':'Next')+btn('again','Restart')+btn('fs','Full screen')+btn('exit','Exit')}</div><progress max="180" value="${elapsed}" aria-label="Demo elapsed seconds"></progress>`
  $('#pause').onclick=()=>{paused=!paused;$('#pause').textContent=paused?'Resume':'Pause'}
@@ -60,12 +64,12 @@ function finish(){
  clearInterval(timer);timer=null;$('#guide').hidden=true
  if(document.fullscreenElement)document.exitFullscreen()
  document.body.classList.remove('demo')
- if(stored)Object.assign(config,stored)
+ stored?.()
  loadPage(location.hash.slice(1))
 }
 $('#demo').onclick=()=>{
  if(timer)return
- stored=structuredClone(config);elapsed=0;paused=false;$('#guide').hidden=false;document.body.classList.add('demo')
+ stored=rememberView();elapsed=0;paused=false;$('#guide').hidden=false;document.body.classList.add('demo')
  slide()
  timer=setInterval(()=>{if(paused)return
   elapsed++

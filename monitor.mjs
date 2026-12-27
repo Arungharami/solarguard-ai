@@ -142,3 +142,24 @@ function draw(){
   $('#flat').setAttribute('aria-pressed',cam.flat)
  }
 }
+
+// Only accept our versioned numeric controls. Never interpolate imported markup.
+export function restoreSimulation(saved){
+ if(saved.version!==2||saved.status!=='simulated')throw Error('Unknown format')
+ const v=saved.config
+ if(!Object.hasOwn(presets,v.scenario)||typeof v.scenario!=='string'||typeof v.ac!=='boolean'||![1,5,15].includes(v.minutes))throw Error('Invalid scenario')
+ if(typeof v.extra!=='string'||!Object.hasOwn(options[1][2],v.extra))throw Error('Invalid disturbance')
+ if(!Array.isArray(v.mask)||!v.mask.every(x=>Number.isInteger(x)&&x>=0&&x<24)||new Set(v.mask).size!==v.mask.length)throw Error('Invalid module mask')
+ for(const [k,,lo,hi,increment] of knobs){
+   const steps=(v[k]-lo)/increment
+   if(!Number.isFinite(v[k])||v[k]<lo||v[k]>hi||Math.abs(steps-Math.round(steps))>1e-7)throw Error('Invalid parameter '+k)
+ }
+ if(v.start>=v.end)throw Error('Check event times')
+ config=Object.fromEntries(Object.keys(initial).map(k=>[k,v[k]]))
+ cursor=Math.round(((v.start+v.end)/2-6)*60/v.minutes)
+ chosen=null
+}
+export function rememberView(){
+ const state=structuredClone({config,cursor,chosen,cam,windowHours,speed})
+ return ()=>{({config,cursor,chosen,cam,windowHours,speed}=state)}
+}

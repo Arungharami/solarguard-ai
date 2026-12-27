@@ -13,7 +13,6 @@ export function scene(r,selection,cam,scenario){
  const path=(pts,attrs)=>`<path d="M${pts.map(p=>pt(...p)).join('L')}" ${attrs}/>`
  const strip=(pts,col,w=1,more='')=>path(pts,`stroke="${col}" stroke-width="${w}" fill="none" ${more}`)
  const quad=(pts,col,edge='none')=>path([...pts,pts[0]],`fill="${col}" stroke="${edge}" stroke-width=".9"`)
- const disk=(p,col,n)=>{let [x,y]=pt(...p);return `<circle cx="${x}" cy="${y}" r="${n}" fill="${col}"/>`}
  let ground='',structure='',faces=[],tag=''
  for(let i=-18;i<=18;i++)ground+=strip([[-22,i],[22,i]],'#80caed',.6)+strip([[i,-22],[i,22]],'#80caed',.6)
  const inverter=[5.38,-1.8,.38]
@@ -57,6 +56,8 @@ export function scene(r,selection,cam,scenario){
    }
  }
  const [ix,iy]=pt(...inverter),[sx,sy]=pt(-4.96,1,1.45)
+ const solarX=40+690*(r.t-6)/12,solarY=64-43*Math.sin(sun)
+ const solar=`<g aria-label="Illustrative sun path"><circle cx="${solarX}" cy="${solarY}" r="17" fill="#ffb94c" opacity=".14"/><circle cx="${solarX}" cy="${solarY}" r="8" fill="#ffcb66"/></g>`
  const clouds=scenario==='cloud'&&r.active?`<g transform="translate(${70+(r.t-6)*43} 60)" fill="#bce8ff" opacity=".48"><ellipse rx="55" ry="13"/><circle cx="-15" cy="-10" r="21"/><circle cx="12" cy="-7" r="16"/></g>`:''
  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 778 384" aria-label="Simulated array. Choose a module to inspect.">
  <defs>
@@ -69,5 +70,5 @@ export function scene(r,selection,cam,scenario){
  ${strip([[-4.96,1,0],[-4.96,1,1.45]],'#bcdaef',3)}
  <g transform="translate(${sx} ${sy})"><ellipse rx="11" ry="6" fill="#9fc6df"/><circle cy="-5" r="6" fill="#55ead5"/><text text-anchor="middle" y="-19" fill="#bffef9" font-size="14">POA</text></g>
  <g transform="translate(${ix} ${iy})"><rect x="-13" y="-20" width="26" height="35" rx="4" fill="#d2e3f9"/><path d="M-7 -10H7" stroke="#154574" stroke-width="6"/><circle cy="5" r="3" fill="#008974"/><text y="35" fill="#ccedff" font-size="14" text-anchor="middle">INV</text></g>
- ${faces.sort((x,y)=>x[0]-y[0]).map(x=>x[1]).join('')}${clouds}${tag}</svg>`
+ ${faces.sort((x,y)=>x[0]-y[0]).map(x=>x[1]).join('')}${solar}${clouds}${tag}</svg>`
 }

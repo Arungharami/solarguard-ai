@@ -20,6 +20,7 @@ jobs:
           node-version: 22
       - run: npm install --ignore-scripts --no-audit --no-fund
       - run: npm run build
+      - run: g++ -std=c++17 -Wall -Werror hardware/replay.cpp -o /tmp/edge && /tmp/edge </dev/null
       - run: node SolarGuard-Stress-Test.mjs --repeat
       - uses: actions/setup-python@v5
         with:

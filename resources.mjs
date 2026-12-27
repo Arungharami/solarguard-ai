@@ -1,6 +1,6 @@
 import {simulate,presets,impact,initial} from './engine.mjs'
 import {clock} from './model.mjs'
-import {config} from './monitor.mjs'
+import {config,restoreSimulation,preset} from './monitor.mjs'
 import {dataset,evaluate,training} from './benchmark.mjs'
 import {$,fmt,pc,money,btn,select,link,block,grid,intro,dl,table,sliders,bindSliders,save,mini} from './ui.mjs'
 const assumptions={days:120,recover:50,watts:1.5,maintenance:25,clean:15,capital:120,embodied:0,visits:0}
@@ -69,9 +69,18 @@ function hardware(){
 function dataPage(){
  $('#main').innerHTML=intro('Datasets & runs','Local files only · No data upload',btn('saveConfig','Export configuration','download'))+
  grid(block('La Réunion · measured source','<p>Download the irradiance and two inverter files. Confirm license, GTI in W/m², Pg in AC watts and the recorded time zone. Run the Python preprocessing tool to align observations and reserve later dates.</p><p>Field validation pending. Missing labels remain unknown. Files stay outside the static build.</p>',link(zen,'Zenodo record')),block('Second-site candidates','<p><a href="https://data.openei.org/submissions/4568">PVDAQ public datasets</a> provide site metadata and power traces. Verify sensor coverage and compatible fault labels before making any transfer claim.</p><p>Use healthy periods for reference error tests if event labels are unavailable.</p>'))+
+ block('Restore a simulation','<p>Load an exported configuration to reproduce the selected fault, sampling interval, panel mask and meter noise.</p><input type="file" id="restore" accept=".json" aria-label="Simulation configuration"><p id="restoreStatus" role="status"></p>')+
  block('Review a local audit','<p>Choose a JSON summary from research/prepare.py. Raw telemetry stays on this device.</p><input id="file" type="file" accept=".json" aria-label="Audit summary"><div id="audit" role="status"></div>')+
  block('Reproducible experiment','<p>Run <code>node SolarGuard-Stress-Test.mjs --repeat</code> from the source tree. The AI lab exports thresholds, metrics and all bias levels. The overview exports timestamped module readings.</p>',link('#lab','Run benchmark'))
  $('#saveConfig').onclick=()=>save('SolarGuard-config.json',{version:2,status:'simulated',config})
+ $('#restore').onchange=async e=>{
+   try{
+    const f=e.target.files[0]
+    if(!f||f.size>16384)throw Error()
+    restoreSimulation(JSON.parse(await f.text()))
+    location.hash='simulator'
+   }catch{$('#restoreStatus').textContent='Invalid settings. Use a version 2 simulation export under 16 KB.'}
+ }
  $('#file').onchange=async e=>{
    try{
     const file=e.target.files[0]
@@ -96,6 +105,15 @@ export function resources(key){
   $('#main').innerHTML=intro('Maintenance review',presets[config.scenario]+' · Simulated decisions',link('#simulator','Edit scenario'))+block('Changes in recommendation',table(['Solar time','Recommendation','Output kW','Reference kW'],episodes),btn('events','Export log'))+block('Can we forecast failures?','<p>These are present-time recommendations. A forecast study needs dated failure onsets, completed repairs, inspection notes, operating hours and censored equipment histories. Hold out entire sites and compare against age-only and persistence baselines.</p>',btn('template','Event template'))
   $('#events').onclick=()=>save('SolarGuard-actions.json',{config,episodes})
   $('#template').onclick=()=>save('service-template.csv','site_id,asset_id,observed_utc,failure_onset_utc,repair_end_utc,verified_cause,censored,operating_hours,notes\n')
+ }
+ if(key==='study')$('#main').innerHTML=intro('Research overview','SolarGuard AI 2.0 · Independent research prototype',link('#grant','Grant proposal'))+
+ block('Can the monitor trust its reference?','<p>'+title+'</p><p>Two installations appear to lose 100 W. Use a neighboring inverter to decide which one warrants an inspection. These illustrative cases assume matched capacity and operating conditions.</p>')+
+ grid(block('A · Local obstruction','<div class="strip">'+mini('Expected','1,000','W')+mini('Target','900','W')+mini('Peer','1,000','W')+'</div><p>Target power trails both references. Check for persistence before recommending inspection.</p>',btn('caseA','Explore shading')),
+ block('B · Possible sensor error','<div class="strip">'+mini('Expected','1,000','W')+mini('Target','900','W')+mini('Peer','900','W')+'</div><p>Both arrays agree. Check the sunlight instrument and shared operating limits. More evidence is needed.</p>',btn('caseB','Test sensor bias')))+
+ block('What would count as a useful result?',literature+'<p>Compare event detections at a common false-alarm budget and report unresolved intervals. If a simple threshold performs as well as a combined model, quantify where the additional sensor stops helping.</p>',link('#methods','Study protocol'))
+ if(key==='study'){
+   $('#caseA').onclick=()=>{preset('shade');location.hash='twin'}
+   $('#caseB').onclick=()=>{preset('bias');location.hash='overview'}
  }
  if(key==='methods')$('#main').innerHTML=intro('Research methodology','Research overview · Proposed study',btn('print','Print protocol'))+
  block(title,'<p>Can a small photovoltaic monitor distinguish local losses from changes in weather when its reference measurements become unreliable? Compare alerts under an equal false-dispatch budget. Report the times the monitor cannot decide.</p>',link('#sensors','Test the hypothesis'))+

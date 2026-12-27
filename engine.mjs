@@ -11,8 +11,8 @@ export function decide({actual,expected,peer,stale},prior=false){
  if(stale || ![actual,expected,peer].every(Number.isFinite) || Math.min(expected,peer)<.9)
    return {action:'Defer decision',detail:'Low light, missing data or stale telemetry. Check timestamps and obtain another reading.',defer:true}
  const weatherGap=1-actual/expected, peerGap=1-actual/peer, skew=Math.abs(peer/expected-1)
- if(skew>.04) return {action:'Check references',detail:'Peer and weather estimates differ by '+(100*skew).toFixed(1)+'%. Check sensor calibration, peer output and shared limits before dispatch.'}
- if(weatherGap>.06 && peerGap>.06) return {candidate:true,action:prior?'Inspect target array':'Watch next reading',detail:prior?'Output remains below both references. Check for a local obstruction or operating limit. The cause and panel location are unresolved.':'Both estimates exceed target power. Wait for a second reading.'}
+ if(skew>.04+1e-12) return {action:'Check references',detail:'Peer and weather estimates differ by '+(100*skew).toFixed(1)+'%. Check sensor calibration, peer output and shared limits before dispatch.'}
+ if(weatherGap>.06+1e-12 && peerGap>.06+1e-12) return {candidate:true,action:prior?'Inspect target array':'Watch next reading',detail:prior?'Output remains below both references. Check for a local obstruction or operating limit. The cause and panel location are unresolved.':'Both estimates exceed target power. Wait for a second reading.'}
  return {action:'Monitor conditions',detail:'No persistent local deficit is evident against both references. Continue observing sunlight and output.'}
 }
 export function simulate(c){
