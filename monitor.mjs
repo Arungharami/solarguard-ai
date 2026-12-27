@@ -132,7 +132,7 @@ function draw(){
  $('#array').innerHTML=scene(r,chosen,cam,config.scenario)
  if(focus!==undefined)$('#array [data-id="'+focus+'"]')?.focus({preventScroll:true})
  $('#counts').innerHTML=cam.thermal&&!cam.flat?'Uniform cell temperature · '+fmt(r.temp,1)+' °C':`<i></i>${24-r.affected.length} normal &nbsp; <i></i>${r.affected.length} affected`
- $('#angle').innerHTML='☀ '+fmt(r.irradiance,0)+' W/m² &nbsp; · &nbsp; '+fmt(r.temp,1)+' °C'
+ $('#angle').innerHTML=fmt(r.irradiance,0)+' W/m² &nbsp; · &nbsp; '+fmt(r.temp,1)+' °C'
  $('#decision').innerHTML=`<section class="box signal ${p.action==='Monitor conditions'?'green':''}"><b>${icon(p.action==='Monitor conditions'?'check':'alert')}</b><div><h2>${p.action}</h2><p>${p.detail}</p></div>${link(mode==='simulator'?'#sensors':'#simulator',mode==='simulator'?'Sensor lab':'Adjust simulation')}</section>`
  $('#evidence').innerHTML=block('Reference check',`<div class="strip">${mini('Weather estimate',fmt(r.expected),'kW')+mini('Peer estimate',fmt(r.peer),'kW')+mini('Meter output',fmt(r.actual),'kW')+mini('Full-day gap',fmt(d.loss),'kWh')}</div><p>${r.ac?'AC':'DC'} simulation · ${fmt(d.covered,1)} of 12 h with reference data. Metrics accumulate to the selected time. The array shows configured conditions. The inspection rule sees aggregate readings only.</p>`,link('#sensors','Test sensor bias'))
  if(mode==='twin'){

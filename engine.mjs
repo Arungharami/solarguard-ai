@@ -1,4 +1,4 @@
-import {defaults, sample, reference, moduleId, clock} from './model.mjs'
+import {defaults, sample, moduleId, clock} from './model.mjs'
 export const presets={
  shade:'Partial shading', clear:'Clear sky', cloud:'Passing clouds', full:'Complete shading', dust:'Surface soiling', heat:'Heat stress', outage:'String outage', clip:'Inverter clipping', age:'Degradation ramp', drift:'Reference drift', bias:'Reference offset', temp:'Temperature bias', missing:'Missing data', lag:'Delayed sensor', stuck:'Frozen sensor', peer:'Unreliable peer', mixed:'Shade + sensor drift'
 }
@@ -34,7 +34,7 @@ export function simulate(c){
    })
    const ac=c.ac||c.scenario==='clip'
    const convert=p=>ac?Math.min(8.5,p*.96):p
-   const target=convert(modules.reduce((a,b)=>a+b,0))
+   const target=convert(affected.length?modules.reduce((a,b)=>a+b,0):24*unit)
    const actual=Math.min(target,has('clip')?c.cap:Infinity)
    const nominal=convert(24*ideal)
    const stale=has('lag')||has('stuck')

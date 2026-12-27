@@ -11,7 +11,7 @@ const groups={
 const symbols={sensors:'gauge',maintenance:'alert',energy:'power',impact:'sun',hardware:'layers',data:'download',methods:'check',papers:'layers',grant:'loss',team:'place'}
 $('nav').innerHTML=Object.entries(groups).map(([label,items])=>'<h3>'+label+'</h3>'+Object.entries(items).map(([key,name])=>`<a href="#${key}">${icon(symbols[key]||key)}${name}</a>`).join('')).join('')
 function menu(open){
- document.body.classList.toggle('opened',open);$('#menu').setAttribute('aria-expanded',open)
+ document.body.classList.toggle('opened',open);$('#menu').setAttribute('aria-expanded',open);$('#menu').setAttribute('aria-label',open?'Close navigation':'Open navigation')
 }
 $('#menu').onclick=()=>menu(!document.body.classList.contains('opened'))
 document.addEventListener('click',e=>{if(!e.target.closest('#menu')&&!e.target.closest('#rail')||e.target.closest('#rail a'))menu(false)})
