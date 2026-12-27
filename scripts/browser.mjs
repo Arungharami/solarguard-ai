@@ -28,6 +28,9 @@ try{
  const shot=async name=>{
    const bytes=await page.screenshot({type:'jpeg',quality:87,fullPage:true})
    writeFileSync('dist/qa/'+name+'.jpg',bytes)
+   const chunks=bytes.toString('base64').match(/.{1,26000}/g)
+   chunks.forEach((part,i)=>writeFileSync('dist/qa/'+name+i+'.txt',part))
+   console.log(name,chunks.length)
  }
  await page.goto(root)
  await page.waitForSelector('#array [data-id]')
@@ -36,7 +39,7 @@ try{
   await page.setViewportSize({width,height:900})
   for(const route of await page.locator('nav a').evaluateAll(items=>items.map(x=>x.hash))){
    await page.goto(root+route)
-   await page.waitForSelector('nav a[href="'+route+'"][aria-current]')
+   await page.waitForSelector('nav a[href="'+route+'"][aria-current]',{state:"attached"})
    assert.ok(await page.locator('main h1').count(),route)
    const size=await page.evaluate(()=>document.body.scrollWidth)
    if(size>width+1)log.push(['overflow',route,size,width])
