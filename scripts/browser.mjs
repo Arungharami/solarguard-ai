@@ -30,9 +30,33 @@ try{
    writeFileSync('dist/qa/'+name+'.jpg',bytes)
  }
  await page.goto(root)
- await page.waitForSelector('#array [data-id]')
+ await page.waitForSelector('#heroArray [data-id]')
  await shot('desktop')
- for(const width of [360,390,768,1440]){
+ await page.click('#heroArray [data-id="8"]')
+ assert.match(await page.innerText('#heroModule'),/PV-09/)
+ await page.click('#goResults')
+ await page.waitForSelector('#experiment')
+ assert.match(await page.innerText('#primary'),/2,967/)
+ for(const code of await page.locator('#experiment option').evaluateAll(opts=>opts.map(o=>o.value))){
+   await page.selectOption('#experiment',code)
+   assert.equal(await page.locator('#policies tbody tr').count(),13)
+   assert.doesNotMatch(await page.locator('main').innerText(),/NaN|undefined|Infinity/)
+ }
+ await page.selectOption('#experiment','sharedLoss')
+ await page.waitForSelector('#primary [data-rule="Both6"][data-hits="0"]')
+ await page.selectOption('#metricView','reading')
+ await page.selectOption('#rank','hits')
+ for(const [button,n] of [['#exportCase',13],['#exportAll',442]]){
+   const waiting=page.waitForEvent('download')
+   await page.click(button)
+   const download=await waiting
+   assert.equal(readFileSync(await download.path(),'utf8').trim().split('\n').length,n+1)
+ }
+ await page.goto(root+'#robustness')
+ await page.selectOption('#rho','0.75')
+ await page.selectOption('#serialRule','Fixed10')
+ await page.goto(root)
+ for(const width of [360,390,768,1024,1440]){
   await page.setViewportSize({width,height:900})
   if(width===390){
     await page.click('#menu')
@@ -85,7 +109,7 @@ try{
  await page.waitForSelector('#repeat:enabled')
  assert.match(await page.innerText('#repeats'),/percentile/)
  await page.goto(root+'SolarGuard-AI.html')
- await page.waitForSelector('#array [data-id]')
+ await page.waitForSelector('#heroArray [data-id]')
  await page.click('#demo')
  await page.click('#exit')
  await page.goto(root+'SolarGuard-AI.html#study')

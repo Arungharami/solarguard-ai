@@ -14,11 +14,11 @@ npm run build
 python3 -m http.server 8000 --bind 127.0.0.1 --directory dist
 ```
 
-Open [the dashboard](http://127.0.0.1:8000) or open `dist/SolarGuard-AI.html` directly. The standalone HTML contains the full simulation, benchmarks and presentation. `npm run offline` also writes a standalone file at the project root. External references require a connection.
+Open [the research home](http://127.0.0.1:8000) or open `dist/SolarGuard-AI.html` directly. The standalone HTML contains the full simulation, benchmarks and presentation. `npm run offline` also writes a standalone file at the project root. External references require a connection.
 
 ## Present in three minutes
 
-Choose **Launch Research Demo**. Each scene lasts 30 seconds. Pause, advance, restart or use full screen from the presentation controls. Escape exits the presentation. On mobile the play triangle starts the tour.
+Choose **Guided demo**. Each scene lasts 30 seconds. Pause, advance, restart or use full screen from the presentation controls. Escape exits the presentation. On mobile the play triangle starts the tour.
 
 1. Start with a matched target, reference and peer. Explain the three curves.
 2. A cloud reduces production and sunlight together. Lower output alone does not establish a loss.
@@ -66,3 +66,27 @@ The CLI preserves the original event convention. The interactive study separatel
 ## Research status
 
 The draft 2027 Janke proposal requests $50,000 in direct costs and outlines a 12-month validation plan. Research access, sponsorship, call requirements and financing require confirmation. No installed equipment, verified savings, failure forecasts, funding award, official FAU endorsement or published SolarGuard study is claimed.
+
+## Paired challenge and evidence explorer
+
+Use **Study results** (#results) to compare 13 policies across 34 conditions. Links such as #results/W+5, #results/ramp and #results/sharedLoss select the same holdout under different observation errors. **Robustness** (#robustness) shows repeated trials and serial dependence. **Research guide** (#guide) describes the assumptions. Clicking a home-page module shows its simulated DC power. The three scene controls affect only the illustration until you choose Open simulator.
+
+The 400-day challenge counts false alarm starts per monitored day. A loss needs a fresh onset in its window. This differs from the CLI's 20-day overlap metric, the interactive 20-day lab and the demonstration controller. Under weather +5% the 6% weather rule, 6% corroboration rule and 10% weather rule all detect 195 of 205 events. The corresponding false-start totals are 2967, 2 and 0. If the peer shares the target loss, corroboration misses every event. These are synthetic interventions, not measured field performance. The operating limits are provisional.
+
+Run from the repository root in a fresh Python 3.12 environment separate from the measured-data pipeline.
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+cd research/challenge
+python -m pip install -r requirements.txt
+python study.py
+python serial.py
+python replicate.py
+python export.py
+cd ../..
+git diff --exit-code -- evidence.mjs
+npm test
+```
+
+The exporter selects only numerical aggregates and controlled case and method names. Regenerated scores are rounded to nine decimal places in the public module. Counts and confusion values remain integers. Full outputs stay in the ignored local results directory. The browser uses the committed module and requires no API or Python service. There are no paper attachments or draft downloads. The build uses an explicit asset list.

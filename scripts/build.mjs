@@ -3,7 +3,7 @@ import {execFileSync} from 'node:child_process'
 execFileSync(process.execPath,['--test'],{stdio:'inherit'})
 rmSync('dist',{recursive:true,force:true})
 mkdirSync('dist')
-const assets=['index.html','style.css','sun.svg','app','engine','model','experiment','replay','benchmark','ui','views','scene','icons','monitor','resources','lab']
+const assets=['index.html','style.css','sun.svg','app','engine','model','experiment','replay','benchmark','ui','views','scene','icons','monitor','resources','lab','evidence','portal']
 for(const name of assets){
  const file=name.includes('.')?name:name+'.mjs'
  copyFileSync(file,'dist/'+file)

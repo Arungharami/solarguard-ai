@@ -3,12 +3,14 @@ import {monitor,stopPlay,preset,rememberView} from './monitor.mjs'
 import {research} from './lab.mjs'
 import {resources} from './resources.mjs'
 import {$,btn} from './ui.mjs'
+import {showResearch} from './portal.mjs'
 const groups={
- 'Plant simulation':{overview:'Overview',twin:'Digital twin',simulator:'Fault simulator'},
- 'Experiments':{sensors:'Sensor reliability',lab:'AI research lab',maintenance:'Maintenance',energy:'Energy & cost',impact:'Sustainability',hardware:'Embedded systems'},
- 'Research':{study:'Research overview',data:'Datasets & runs',methods:'Methodology',papers:'Publications',grant:'Grant proposal',team:'Researcher'}
+ 'SolarGuard':{home:'Project home',results:'Study results',robustness:'Robustness',guide:'Research guide'},
+ 'Plant simulation':{overview:'Plant dashboard',twin:'Digital twin',simulator:'Fault simulator'},
+ 'Experiments':{sensors:'Sensor reliability',lab:'20-day benchmark',maintenance:'Maintenance',energy:'Energy & cost',impact:'Sustainability',hardware:'Embedded systems'},
+ 'Research':{study:'Decision examples',data:'Datasets & runs',methods:'Methodology',papers:'Research plans',grant:'Grant proposal',team:'Researcher'}
 }
-const symbols={study:'overview',sensors:'gauge',maintenance:'alert',energy:'power',impact:'sun',hardware:'layers',data:'download',methods:'check',papers:'layers',grant:'loss',team:'place'}
+const symbols={home:'sun',results:'lab',robustness:'gauge',guide:'layers',study:'overview',sensors:'gauge',maintenance:'alert',energy:'power',impact:'sun',hardware:'layers',data:'download',methods:'check',papers:'layers',grant:'loss',team:'place'}
 $('nav').innerHTML=Object.entries(groups).map(([label,items])=>'<h3>'+label+'</h3>'+Object.entries(items).map(([key,name])=>`<a href="#${key}">${icon(symbols[key]||key)}${name}</a>`).join('')).join('')
 function menu(open){
  document.body.classList.toggle('opened',open);$('#menu').setAttribute('aria-expanded',open);$('#menu').setAttribute('aria-label',open?'Close navigation':'Open navigation')
@@ -32,17 +34,23 @@ const scenes=[
  ['impact','shade','What could recovery be worth?','This estimate subtracts monitoring energy. The next steps are a measured shading test and an independent site.']
 ]
 let timer,elapsed=0,paused,stored
-function loadPage(key){
+function loadPage(route){
+ let [key,arg]=route.split('/')
+ if(!key)key='home'
  const group=Object.keys(groups).find(g=>Object.hasOwn(groups[g],key))||'Plant simulation'
  if(!Object.hasOwn(groups[group],key))key='overview'
  stopPlay();menu(false)
+ document.body.classList.toggle('landing',key==='home')
+ $('#main').className=group==='SolarGuard'?'portal':''
  for(const a of document.querySelectorAll('nav a'))if(a.hash==='#'+key)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')
  $('#crumb').innerHTML=group+' &nbsp; / &nbsp; <b>'+groups[group][key]+'</b>'
  document.title=groups[group][key]+' · SolarGuard AI'
- if(group==='Plant simulation')monitor(key)
+ if(group==='SolarGuard')showResearch(key,arg)
+ else if(group==='Plant simulation')monitor(key)
  else if(['sensors','lab'].includes(key))research(key)
  else resources(key)
  window.scrollTo(0,0)
+ if(!document.body.classList.contains('demo'))$('#main').focus({preventScroll:true})
 }
 function slide(){
  const i=Math.floor(elapsed/30),[page,name,title,desc]=scenes[i]
@@ -78,5 +86,6 @@ $('#demo').onclick=()=>{
   else $('#guide progress').value=elapsed
  },1000)
 }
+$('.skip').onclick=e=>{e.preventDefault();$('#main').focus()}
 window.addEventListener('hashchange',()=>{if(location.hash==='#main')return;if(timer)finish();else loadPage(location.hash.slice(1))})
 loadPage(location.hash.slice(1))
