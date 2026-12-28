@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {scenarioRows,unpackStudy} from '../portal.mjs'
+import {scenarioRows,unpackStudy,parseComparison} from '../portal.mjs'
 import {readFileSync} from 'node:fs'
 
 const get=(c,k)=>scenarioRows(c).find(r=>r.method===k)
@@ -49,4 +49,17 @@ test('Public results module contains only the allowlisted aggregate data',()=>{
  const data=JSON.parse(source.split('export const evidence=')[1])
  assert.deepEqual(Object.keys(data),['metrics','contrasts','serial','replication','energy'])
  assert.doesNotMatch(source,/manuscript|data:|\.docx|\.pdf|\.pptx|\.zip/i)
+})
+
+test('Deep links preserve valid cases and restrict view and order to known options',()=>{
+ for(const c of new Set(unpackStudy('metrics').map(r=>r.case))){
+  assert.deepEqual(parseComparison(c+'/reading/false_starts'),{key:c,view:'reading',order:'false_starts'})
+ }
+ assert.deepEqual(parseComparison('__proto__/bad/constructor'),{key:'W+5',view:'event',order:'default'})
+})
+test('Drift, dependence and missing scores retain their study definitions',()=>{
+ assert.equal(get('ramp','Both6').hits,196)
+ assert.equal(get('sharedLoss','Both6').PR_AUC,null)
+ const reps=unpackStudy('replication').filter(r=>r.case==='W+5').sort((a,b)=>a.rho-b.rho)
+ assert.deepEqual(reps.map(r=>[r.rho,r.Both6,r.Fixed10]),[[0,20,20],[.75,0,19]])
 })

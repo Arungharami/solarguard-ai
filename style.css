@@ -169,7 +169,7 @@ header{min-width:0}
 .energyRow b{display:block;color:var(--ink);font-size:24px;margin-top:6px}
 .bar{height:8px;background:var(--line);border-radius:2px;position:relative;margin:13px 0 17px}
 .bar i{display:block;background:var(--blue);height:100%;border-radius:2px}
-.serialRow{display:grid;grid-template-columns:68px 1fr 95px 65px;align-items:center;gap:16px}
+.serialRow{display:grid;grid-template-columns:68px 1fr 147px 65px;align-items:center;gap:16px}
 .serialRow .bar{height:17px;margin:10px 0}
 .serialRow u{height:calc(100% + 20px);position:absolute;top:-10px;border-left:2px dashed #d68b28}
 .serialRow span{text-align:right}
@@ -230,5 +230,17 @@ header{min-width:0}
 @media(max-width:1190px){.landing .topnav{margin:0;gap:17px}.landing header{padding:0 3%;gap:13px}.rulegrid article{padding:12px}.rulegrid h3{font-size:14px}}
 @media(max-width:1090px){.landing .topnav{display:none}.landing header{height:70px}.homeEvidence{grid-template-columns:1fr;gap:23px}.starts>div:first-child{padding-left:0;border:0}.mast{padding:44px 4%}.jump{padding:0 13px;gap:10px}.homebelow{width:92%}}
 @media(max-width:850px){.mast{grid-template-columns:minmax(0,1fr);gap:31px;padding:35px 5%}.pitch h1{font-size:clamp(38px,7.4vw,58px);max-width:18ch}.pitch p{max-width:56ch}.diagram{max-width:660px;width:100%;margin:auto}.homebelow{width:90%}.rulegrid,.energyRow{grid-template-columns:1fr}.paths{grid-template-columns:1fr;gap:0}.rulegrid article{padding:17px}.starts small{font-size:12px}}
-@media(max-width:625px){.landing header{gap:8px;height:64px;padding:0 4%}.wordmark{font-size:19px;gap:5px}.wordmark b{margin-left:0}.wordmark img{width:25px;height:25px}.landing .state{display:none}.landing #theme{margin-left:auto}.toggle button{font-size:12px;padding:0 12px}.diagramTop,.eyebrow{font-size:10px;letter-spacing:.8px}.homeEvidence{padding-top:32px}.starts b{font-size:34px}.starts small{display:block;min-height:37px}.starts>div{font-size:12px}.jump{font-size:13px;min-height:45px;gap:7px;padding:0 11px}.pitch .actions{gap:7px;margin:19px 0 14px}.byline{font-size:12px}.serialRow{grid-template-columns:50px 1fr 78px 53px;font-size:12px;gap:5px}.portal h2{font-size:19px}.homeEvidence h2{font-size:28px}#heroModule{font-size:13px}.portal p{font-size:14px}.portal .pitch p{font-size:16px}.portal .table th:first-child,.portal .table td:first-child{position:static}}
+@media(max-width:625px){.landing header{gap:8px;height:64px;padding:0 4%}.wordmark{font-size:19px;gap:5px}.wordmark b{margin-left:0}.wordmark img{width:25px;height:25px}.landing .state{display:none}.landing #theme{margin-left:auto}.toggle button{font-size:12px;padding:0 12px}.diagramTop,.eyebrow{font-size:10px;letter-spacing:.8px}.homeEvidence{padding-top:32px}.starts b{font-size:34px}.starts small{display:block;min-height:37px}.starts>div{font-size:12px}.jump{font-size:13px;min-height:45px;gap:7px;padding:0 11px}.pitch .actions{gap:7px;margin:19px 0 14px}.byline{font-size:12px}.serialRow{grid-template-columns:46px 1fr 100px 50px;font-size:12px;gap:5px}.portal h2{font-size:19px}.homeEvidence h2{font-size:28px}#heroModule{font-size:13px}.portal p{font-size:14px}.portal .pitch p{font-size:16px}.portal .table th:first-child,.portal .table td:first-child{position:static}}
 @media print{.landing .mast{color:black;background:white}.mast .actions,.toggle,.diagram{display:none}.mast p,.pitch .eyebrow,.pitch em,.landing .byline,.byline span{color:black}.mast{display:block}.portal .table{overflow:visible}.portal table{font-size:9px}.portal td,.portal th{padding:4px;white-space:normal}}
+.arrayNote{display:block;color:#c2d8df;text-align:center;margin:0 auto 9px;line-height:1.45}
+.peerSwitch{margin:18px 0;border:0;padding:0;display:flex;flex-wrap:wrap;gap:10px}
+.peerSwitch legend{font-weight:650;margin-bottom:8px}
+.peerSwitch label{display:flex;align-items:center;gap:6px;padding:10px 14px;border-radius:7px;border:1px solid var(--line);cursor:pointer}
+.peerSwitch label:has(:checked){background:var(--tint);border-color:var(--blue)}
+.peerSwitch input{accent-color:var(--blue);margin:0}
+.compareRow{display:grid;grid-template-columns:65px 1fr 74px;gap:9px;align-items:center;font-variant-numeric:tabular-nums}
+.compareRow b{text-align:right}
+.compareRow .bar{height:12px;margin:9px 0}
+.compareRow:nth-child(2) i{background:#db9414}
+.compareRow:nth-child(3) i{background:#158577}
+details summary{cursor:pointer;color:var(--blue);padding:10px 0}

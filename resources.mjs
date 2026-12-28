@@ -106,12 +106,26 @@ export function resources(key){
   $('#events').onclick=()=>save('SolarGuard-actions.json',{config,episodes})
   $('#template').onclick=()=>save('service-template.csv','site_id,asset_id,observed_utc,failure_onset_utc,repair_end_utc,verified_cause,censored,operating_hours,notes\n')
  }
- if(key==='study')$('#main').innerHTML=intro('Research overview','SolarGuard AI 2.0 · Independent research prototype',link('#grant','Grant proposal'))+
- block('Can the monitor trust its reference?','<p>'+title+'</p><p>Two installations appear to lose 100 W. Use a neighboring inverter to decide which one warrants an inspection. These illustrative cases assume matched capacity and operating conditions.</p>')+
- grid(block('A · Local obstruction','<div class="strip">'+mini('Expected','1,000','W')+mini('Target','900','W')+mini('Peer','1,000','W')+'</div><p>Target power trails both references. Check for persistence before recommending inspection.</p>',btn('caseA','Explore shading')),
- block('B · Possible sensor error','<div class="strip">'+mini('Expected','1,000','W')+mini('Target','900','W')+mini('Peer','900','W')+'</div><p>Both arrays agree. Check the sunlight instrument and shared operating limits. More evidence is needed.</p>',btn('caseB','Test sensor bias')))+
- block('What would count as a useful result?',literature+'<p>Compare event detections at a common false-alarm budget and report unresolved intervals. If a simple threshold performs as well as a combined model, quantify where the additional sensor stops helping.</p>',link('#methods','Study protocol'))
  if(key==='study'){
+   $('#main').innerHTML=intro('Decision examples','Illustrative power readings · Matched capacity, orientation and observation time',link('#results/W+5','Study results'))+
+   block('Does a 100 W shortfall warrant inspection?',`<p>Keep the weather estimate and target fixed. Change only the neighboring inverter to see why the same 10% weather deficit can call for a different response.</p>
+   <fieldset class="peerSwitch"><legend>Neighboring array output</legend>
+   <label><input type="radio" name="peerExample" value="1000" checked> 1,000 W</label>
+   <label><input type="radio" name="peerExample" value="900"> 900 W</label></fieldset>
+   <div id="comparison" role="status" aria-atomic="true"></div>
+   <p>This single reading illustrates a decision, without testing persistence. The dashboard uses a 900 W floor and a 4% disagreement check. The paired study’s Both6 uses two consecutive readings with both deficits at least 6%, without those extra checks.</p>`)+
+   block('Test a possible explanation','<p>Each control opens a separate simulated day for a 9.6 kWp plant. The diagram shows the configured fault location. The detector uses aggregate power and cannot identify a shaded module.</p><div class="actions">'+btn('caseA','Explore shading')+btn('caseB','Test sensor bias')+'</div>')+
+   block('What would count as a useful result?',literature+'<p>Compare event detections at a common false-alarm budget and report unresolved intervals. If a simple threshold performs as well as a combined model, quantify where the additional sensor stops helping.</p>',link('#methods','Study protocol'))
+   function comparePeer(){
+     const peer=Number($('input[name=peerExample]:checked').value)
+     const local=peer===1000
+     $('#comparison').innerHTML=[['Weather',1000],['Target',900],['Peer',peer]].map(([label,n])=>
+       '<div class="compareRow"><span>'+label+'</span><div class="bar" aria-hidden="true"><i style="width:'+n/10+'%"></i></div><b>'+n.toLocaleString('en-US')+' W</b></div>').join('')+
+       '<h3>Peer deficit '+pc(1-900/peer)+' · '+(local?'Check persistence':'Verify references')+'</h3><p>'+
+       (local?'Both references exceed the target. A local obstruction or a biased target meter could explain this. If the gap persists, check the meter and inspect the installation.':'The peer agrees with the target. Check the irradiance instrument, cloud conditions and common inverter limits. A loss shared by both arrays is still possible. Defer local attribution.')+'</p>'
+   }
+   $('.peerSwitch').onchange=comparePeer
+   comparePeer()
    $('#caseA').onclick=()=>{preset('shade');location.hash='twin'}
    $('#caseB').onclick=()=>{preset('bias');location.hash='overview'}
  }

@@ -15,9 +15,19 @@ $('nav').innerHTML=Object.entries(groups).map(([label,items])=>'<h3>'+label+'</h
 function menu(open){
  document.body.classList.toggle('opened',open);$('#menu').setAttribute('aria-expanded',open);$('#menu').setAttribute('aria-label',open?'Close navigation':'Open navigation')
 }
-$('#menu').onclick=()=>menu(!document.body.classList.contains('opened'))
+$('#menu').onclick=()=>{
+ const opening=!document.body.classList.contains('opened')
+ menu(opening)
+ if(opening)($('nav [aria-current]')||$('nav a')).focus()
+}
+$('#rail').addEventListener('focusout',e=>{
+ if(e.relatedTarget&&!e.currentTarget.contains(e.relatedTarget)&&e.relatedTarget!==$('#menu'))menu(false)
+})
 document.addEventListener('click',e=>{if(!e.target.closest('#menu')&&!e.target.closest('#rail')||e.target.closest('#rail a'))menu(false)})
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){menu(false);if(timer)finish()}})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){
+ if(document.body.classList.contains('opened')){menu(false);$('#menu').focus()}
+ else if(timer)finish()
+}})
 function theme(dark){
  document.body.classList.toggle('night',dark);$('#theme').innerHTML=dark?icon('sun'):'<svg viewBox="0 0 24 24" width="18" height="18"><path d="M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z" fill="none" stroke="currentColor" stroke-width="2"/></svg>'
  try{localStorage.setItem('sg-dark',String(dark))}catch{}
@@ -35,7 +45,9 @@ const scenes=[
 ]
 let timer,elapsed=0,paused,stored
 function loadPage(route){
- let [key,arg]=route.split('/')
+ const [rawKey,...parts]=route.split('/')
+ let key=rawKey
+ const arg=parts.join('/')
  if(!key)key='home'
  const group=Object.keys(groups).find(g=>Object.hasOwn(groups[g],key))||'Plant simulation'
  if(!Object.hasOwn(groups[group],key))key='overview'
