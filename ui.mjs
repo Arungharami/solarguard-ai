@@ -29,7 +29,7 @@ export const mini=(label,value,unit='',kind='')=>`<div class="mini ${kind}"><spa
 export const palette=['#1474ed','#ec8a11','#00a185','#a76bdb','#d34a65','#8599aa']
 export function plot(series,xLabels,yMax,at=null,desc='Performance chart',area=false){
  const x=i=>46+518*i,y=v=>244-222*v/yMax
- let svg=`<defs><linearGradient id="fill" x2="0" y2="1"><stop stop-color="#2486fa" stop-opacity=".23"/><stop offset="1" stop-color="#2486fa" stop-opacity=".015"/></linearGradient></defs>`
+ let svg=area?`<defs><linearGradient id="fill" x2="0" y2="1"><stop stop-color="#2486fa" stop-opacity=".23"/><stop offset="1" stop-color="#2486fa" stop-opacity=".015"/></linearGradient></defs>`:''
  for(let i=0;i<=5;i++){
   const h=y(i*yMax/5)
   svg+=`<path d="M46 ${h}H564" stroke="var(--line)" stroke-dasharray="4 4"/><text x="34" text-anchor="end" y="${h+5}">${+(i*yMax/5).toFixed(1)}</text>`

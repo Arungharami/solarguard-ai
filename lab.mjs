@@ -22,12 +22,15 @@ export function research(page){
    if(recalc)sweep=Array.from({length:21},(_,i)=>evaluate(data,i-10,stress.peerBias))
    result=sweep[stress.offset+10]
    const {stats,events,healthy,mae,rmse,gapError}=result,m=stats[method]
-   $('#response').innerHTML=plot(stats.map((_,i)=>sweep.map((v,j)=>[j/20,v.stats[i][measure]==null?null:v.stats[i][measure]*100])),['−10%','−5%','0%','+5%','+10%'],100,null,metricLabels[measure]+' over reference error')
+   $('#response').innerHTML=plot(stats.map((_,i)=>sweep.map((v,j)=>[j/20,v.stats[i][measure]==null?null:v.stats[i][measure]*100])),['−10%','−5%','0%','+5%','+10%'],100,null,metricLabels[measure]+' over reference error')+
+    '<details><summary>Show all bias readings</summary>'+table(['Weather bias',...detectors],sweep.map((v,j)=>[(j-10)+'%',...v.stats.map(s=>pc(s[measure]))]))+'</details>'
    $('#summary').innerHTML=mini('Logistic false positives',stats[2].fp+' / '+healthy,pc(stats[2].fpr))
    for(const b of document.querySelectorAll('[data-bias]'))b.setAttribute('aria-pressed',+b.dataset.bias===stress.offset)
    $('#result').innerHTML=table(['Method','Precision','Recall','F1','False positive','Event hits','False / day','Coverage'],stats.map(x=>[x.name,pc(x.precision),pc(x.recall),fmt(x.f1,3),pc(x.fpr),x.hits+' / '+events,fmt(x.falseRate),pc(x.coverage)]))
    $('#detail').innerHTML=table(['Actual','Flag','Clear'],[['Loss',m.tp,m.fn],['Healthy',m.fp,m.tn]])+`<p>${m.deferred} deferred · ${pc(m.accuracy)} accuracy · ${fmt(m.delay,1)} min mean delay among detections.</p><p>Event recall ${pc(m.eventRecall)}. Day bootstrap 95% interval ${bootstrap(m.daily).map(pc).join(' to ')}. Operating target ${m.coverage>=.95&&m.falseRate<=1/7?'met on this run':'missed'}.</p><p>Reference versus healthy output across all methods · MAE ${fmt(mae)} kW · RMSE ${fmt(rmse)} kW. Positive energy gap changes by ${fmt(gapError)} kWh versus the unbiased reference.</p>`
-   $('#curve').innerHTML=plot([prCurve(data,stress.offset).map(([x,y])=>[x,y*100])],['0','25','50','75','100'],100,null,'Precision versus recall')
+   const curve=prCurve(data,stress.offset)
+   $('#curve').innerHTML=plot([curve.map(([x,y])=>[x,y*100])],['0','25','50','75','100'],100,null,'Precision versus recall')+
+    '<details><summary>Show plotted precision and recall</summary>'+table(['Recall','Precision'],curve.map(pair=>pair.map(pc)))+'</details>'
  }
  bindSliders(params,stress,k=>update(k==='peerBias'))
  $('#measure').onchange=e=>{measure=e.target.value;update(false)}

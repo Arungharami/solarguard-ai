@@ -59,7 +59,7 @@ export function monitor(page){
  mode=page;stopPlay()
  const wide=mode==='twin',sim=mode==='simulator'
  const twinBlock=block('Array digital twin',`<div class="scene" id="array"></div>
- <div class="key"><span id="counts"></span><span id="angle"></span></div>`,
+ <div class="key"><span id="counts"></span><span id="arrayConditions"></span></div>`,
  `<div class="actions">${tool('rotate','Rotate camera','rotate')}${tool('expand',wide?'Full screen':'Open digital twin','expand')}</div>`,'dark twin')
  const profile=block('Power profile',`${legend(['Output','Expected','Peer'])}<div id="plot"></div>
  <div class="play">${tool('play','Play simulation','play')}<output id="timeLabel"></output><input type="range" id="time" min="0" aria-label="Solar time">${tool('restart','Restart day','reset')}${select('speed','Playback speed',{1:'1×',2:'2×',4:'4×'},speed)}</div>`,select('window','Chart window',{12:'Full day',6:'6 hours',3:'3 hours'},windowHours),'profile')
@@ -132,7 +132,7 @@ function draw(){
  $('#array').innerHTML=scene(r,chosen,cam,config.scenario)
  if(focus!==undefined)$('#array [data-id="'+focus+'"]')?.focus({preventScroll:true})
  $('#counts').innerHTML=cam.thermal&&!cam.flat?'Uniform cell temperature · '+fmt(r.temp,1)+' °C':`<i></i>${24-r.affected.length} normal &nbsp; <i></i>${r.affected.length} affected`
- $('#angle').innerHTML=fmt(r.irradiance,0)+' W/m² &nbsp; · &nbsp; '+fmt(r.temp,1)+' °C'
+ $('#arrayConditions').innerHTML=fmt(r.irradiance,0)+' W/m² &nbsp; · &nbsp; '+fmt(r.temp,1)+' °C'
  $('#decision').innerHTML=`<section class="box signal ${p.action==='Monitor conditions'?'green':''}"><b>${icon(p.action==='Monitor conditions'?'check':'alert')}</b><div><h2>${p.action}</h2><p>${p.detail}</p></div>${link(mode==='simulator'?'#sensors':'#simulator',mode==='simulator'?'Sensor lab':'Adjust simulation')}</section>`
  $('#evidence').innerHTML=block('Reference check',`<div class="strip">${mini('Weather estimate',fmt(r.expected),'kW')+mini('Peer estimate',fmt(r.peer),'kW')+mini('Meter output',fmt(r.actual),'kW')+mini('Full-day gap',fmt(d.loss),'kWh')}</div><p>${r.ac?'AC':'DC'} simulation · ${fmt(d.covered,1)} of 12 h with reference data. Metrics accumulate to the selected time. The array shows configured conditions. The inspection rule sees aggregate readings only.</p>`,link('#sensors','Test sensor bias'))
  if(mode==='twin'){

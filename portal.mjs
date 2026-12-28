@@ -42,9 +42,9 @@ function front(){
  <h1>When should a solar alarm trigger an <em>inspection?</em></h1>
  <p>A drop in power could mean shade, a faulty sensor or a passing cloud. See what a neighboring array can tell us.</p>
  <div class="actions">${jump('#results','Explore results','goResults')}${jump('#simulator','Open simulator')}</div>
- <a class="byline" href="#team">Arun Kumar Gharami <span>· Florida Atlantic University</span></a></div>
+ <a class="byline" href="#team">Arun Kumar Gharami <span>· Ph.D. Student, Computer Engineering<br>Florida Atlantic University</span></a></div>
  <div class="diagram"><div class="diagramTop"><span><i></i> Simulated array</span><span>24 modules &nbsp; / &nbsp; 9.6 kWp</span></div>
- <div id="heroArray"></div>
+ <div id="heroArray"></div><small class="arrayNote">Select a module to see its power. Amber marks simulated shade, where applied.</small>
  <div id="heroModule" aria-live="polite"></div>
  <div class="toggle" role="group" aria-label="Illustrative scenario">${[['shade','Local shade'],['bias','Sensor bias'],['cloud','Clouds']].map(([k,v])=>'<button data-preview="'+k+'">'+v+'</button>').join('')}</div>
  </div></section>
@@ -84,33 +84,48 @@ function featuredRows(k){
  }).join('')+'</div>'
 }
 const studies=['W+5','clean','ramp','sharedLoss','W+10','B+5']
+const ranks={default:'Original order',hits:'Most hits',false_starts:'Fewest false starts',coverage:'Highest coverage'}
+export function parseComparison(path=''){
+ const [key,view,order]=path.split('/')
+ return {key:Object.hasOwn(caseLabels,key)?key:'W+5',view:view==='reading'?'reading':'event',order:Object.hasOwn(ranks,order)?order:'default'}
+}
 function resultsView(arg){
- const k=Object.hasOwn(caseLabels,arg)?arg:'W+5'
+ const {key:k,view,order}=parseComparison(arg)
  const rows=scenarioRows(k), c=unpackStudy('contrasts').find(r=>r.case===k)
  const energy=unpackStudy('energy').find(r=>r.case===k)
  const tabs=studies.map(x=>'<button data-case="'+x+'" aria-pressed="'+(x===k)+'">'+({ramp:'Drift',sharedLoss:'Shared loss'}[x]||caseLabels[x])+'</button>').join('')
  $('#main').innerHTML=intro('Study results','Synthetic holdout · 400 days · 57,600 readings · 205 loss events',link('#guide','Read the protocol'))+
  block('Choose a disturbance','<div class="actions shortcuts">'+tabs+'</div>',select('experiment','All 34 study conditions',caseLabels,k))+
  block(caseLabels[k],featuredRows(k)+'<p class="explain">'+(stories[k]||'Compare the number of detected events with coverage and false starts. A low reference can conceal a real loss. A positive bias can trigger extra inspections.')+'</p><p>Both6 minus Weather6 &nbsp; · &nbsp; '+fmt(c.false_diff,4)+' false starts/day (95% paired interval '+fmt(c.false_lo,4)+' to '+fmt(c.false_hi,4)+'). Event recall difference '+fmt(100*c.recall_diff,2)+' percentage points ('+fmt(100*c.recall_lo,2)+' to '+fmt(100*c.recall_hi,2)+').</p>')+
- block('All 13 policies','<div id="policies"></div><p>Event hits require a fresh start. Overlap counts any active flag within a loss. Reading metrics use decided samples. Mean delay includes hits only. A dash means a metric is unavailable.</p><p>Proposed limits apply to false starts (at most 1 per 7 days) and coverage (at least 95%). They do not set a minimum recall. Thresholds use fractions, model scores or kW for Residual.</p>',
- '<div class="actions">'+select('metricView','Table view',{event:'Event metrics',reading:'Reading metrics'},'event')+select('rank','Sort methods',{default:'Original order',hits:'Most hits',false_starts:'Fewest false starts',coverage:'Highest coverage'},'default')+'<button id="exportCase">Export CSV</button></div>')+
- block('Apparent energy and injected loss','<div class="energyRow"><div>Positive weather gap<b>'+fmt(energy.apparent,3)+' kWh</b></div><div>Injected physical loss<b>'+fmt(energy.truth,3)+' kWh</b></div><div>Mean daily error<b>'+fmt(energy.bias,3)+' kWh</b></div></div><p>Mean per simulated day over '+pc(energy.coverage)+' of scheduled samples. On healthy days the positive gap averaged '+fmt(energy.healthy_gap,3)+' kWh. Dropping negative gaps can inflate loss estimates. Recovery after service was not measured.</p>',link('#energy','Scenario calculator'))+
+ block('All 13 policies','<div id="policies"></div><p>Event hits require a fresh start. Overlap counts any active flag within a loss. Reading metrics use decided samples. Mean delay includes hits only. A dash means a metric is unavailable. PR AUC uses the continuous score before persistence and was computed for five conditions. The page link retains your condition, view and sort order.</p><p>Proposed limits apply to false starts (at most 1 per 7 days) and coverage (at least 95%). They do not set a minimum recall. Thresholds use fractions, model scores or kW for Residual.</p>',
+ '<div class="actions">'+select('metricView','Table view',{event:'Event metrics',reading:'Reading metrics'},view)+select('rank','Sort methods',ranks,order)+'<button id="exportCase">Export CSV</button></div>')+
+ block('Apparent energy and injected loss','<div class="energyRow"><div>Positive weather gap<b>'+fmt(energy.apparent,3)+' kWh</b></div><div>Injected physical loss<b>'+fmt(energy.truth,3)+' kWh</b></div><div>Mean daily error<b>'+fmt(energy.bias,3)+' kWh</b></div></div><p>Mean per simulated day over '+pc(energy.coverage)+' of scheduled samples. On healthy days the positive gap averaged '+fmt(energy.healthy_gap,3)+' kWh. A +1 kW error followed by −1 kW cancels in a signed sum. Keeping only the positive five-minute gap adds 0.083 kWh. Verifying a service benefit requires measured performance before and after intervention, adjusted for weather and operating limits.</p>',link('#energy','Scenario calculator'))+
  block('Interpretation','<p>All cases reuse the same generated days. The interval resamples days 5,000 times with thresholds held fixed. These are simulation results, separate from the 20-day replay and the configurable plant dashboard.</p><div class="actions">'+link('#robustness','Check repeat trials')+'<button id="exportAll">Export all 442 comparisons</button></div>')
- function change(v){
+ function route(v){
+  const mode=$('#metricView').value,rank=$('#rank').value
+  return v+(mode==='event'&&rank==='default'?'':'/'+mode+'/'+rank)
+ }
+ function change(v,shortcut=false){
   if(v===k)return
-  history.replaceState(null,'','#results/'+v)
-  resultsView(v);$('#experiment').focus({preventScroll:true})
+  const path=route(v)
+  history.replaceState(null,'','#results/'+path)
+  resultsView(path)
+  $(shortcut?'[data-case="'+v+'"]':'#experiment').focus({preventScroll:true})
  }
  $('#experiment').onchange=e=>change(e.target.value)
- document.querySelectorAll('[data-case]').forEach(b=>b.onclick=()=>change(b.dataset.case))
+ document.querySelectorAll('[data-case]').forEach(b=>b.onclick=()=>change(b.dataset.case,true))
  function draw(){
   const sort=$('#rank').value,reading=$('#metricView').value==='reading'
   const list=rows.slice()
   if(sort!=='default')list.sort((a,b)=>(a[sort]-b[sort])*(sort==='false_starts'?1:-1))
   $('#policies').innerHTML=reading?table(['Policy','Accuracy','Precision','Recall','F1','False positive','PR AUC'],list.map(r=>[r.method,pc(r.accuracy),pc(r.precision),pc(r.recall),fmt(r.F1,3),pc(r.fpr),fmt(r.PR_AUC,3)])):
-   table(['Policy','Cutoff','Hits','Overlap','False starts','Starts/day','Coverage','Both limits'],list.map(r=>[r.method,fmt(r.threshold,3),r.hits,r.all_hit_overlap,r.false_starts,fmt(r.false_day,4),pc(r.coverage),r.limits?'Met':'Outside']))
+   table(['Policy','Cutoff','Hits','Overlap','Delay (min)','False starts','Starts/day','Coverage','Both limits'],list.map(r=>[r.method,fmt(r.threshold,3),r.hits,r.all_hit_overlap,fmt(r.delay_min,1),r.false_starts,fmt(r.false_day,4),pc(r.coverage),r.limits?'Met':'Outside']))
  }
- $('#rank').onchange=$('#metricView').onchange=draw;draw()
+ $('#rank').onchange=$('#metricView').onchange=()=>{
+  history.replaceState(null,'','#results/'+route(k))
+  draw()
+ }
+ draw()
  $('#exportCase').onclick=()=>exportStudy(rows,k)
  $('#exportAll').onclick=()=>exportStudy(Object.keys(caseLabels).flatMap(scenarioRows),'all-conditions')
 }
@@ -118,7 +133,7 @@ function resultsView(arg){
 function robustness(){
  const serial=unpackStudy('serial'), batches=unpackStudy('replication')
  $('#main').innerHTML=intro('Robustness checks','Exploratory tests · Fixed thresholds · Synthetic data',link('#results','Study results'))+
- block('What if measurement errors persist?','<p>Weather +5% · Each row shows false starts over 400 days as the correlation between consecutive errors increases. The dashed line marks the proposed allowance of 57 starts.</p><div id="serialPlot" aria-live="polite"></div><p>Persistent errors can cross a threshold twice in succession. Long runs can also merge, decreasing the number of starts while a warning stays active.</p>',select('serialRule','Policy for serial stress',featured,'Both6'))+
+ block('What if measurement errors persist?','<p>Weather +5% · Each row shows false starts over 400 days as the correlation between consecutive errors increases. The dashed line marks 57 starts, the highest integer allowed by one per seven days. All three policies have full coverage in this sweep, exceeding the proposed 95% minimum.</p><div id="serialPlot" aria-live="polite"></div><p>Persistent errors can cross a threshold twice in succession. Long runs can also merge, decreasing the number of starts while a warning stays active.</p>',select('serialRule','Policy for serial stress',featured,'Both6'))+
  block('Twenty new batches of 400 days','<p>Counts below show how many batches met both operating limits. The last two columns compare event recall, regardless of whether a rule met the limits. All rules within each batch use the same days.</p><div id="batchTable"></div><p>Seeds 5401–5420. Correlation is applied to all three relative error streams. Each batch is replayed across conditions, so repeated cases do not add independent days.</p>',select('rho','Lag-one correlation',{'0':'Independent over time','0.75':'Correlation 0.75'},'0'))+
  block('How a rule can pass while missing every event','<p>The peer shares the target’s loss. A rule that requires both references to show a deficit can stay quiet throughout an actual intervention. Operators also need a minimum event recall and a policy for checking shared failures.</p>',link('#results/sharedLoss','Inspect the failure'))+
  block('Export aggregate evidence','<div class="actions"><button id="serialCsv">Correlation sweep</button><button id="repeatCsv">Repeat summaries</button><button id="differences">Paired intervals</button><button id="gaps">Weather energy</button></div>')
@@ -126,7 +141,7 @@ function robustness(){
   const rows=serial.filter(r=>r.method===$('#serialRule').value)
   const max=Math.max(100,...rows.map(r=>400*r.false_day))
   $('#serialPlot').innerHTML=rows.map(r=>{const count=Math.round(400*r.false_day)
-   return '<div class="serialRow"><b>ρ '+fmt(r.rho,2)+'</b><div class="bar" aria-hidden="true"><i style="width:'+count*100/max+'%"></i><u style="left:'+5700/max+'%"></u></div><span>'+count+' starts</span><span>'+r.hits+' hits</span></div>'
+   return '<div class="serialRow"><b>ρ '+fmt(r.rho,2)+'</b><div class="bar" aria-hidden="true"><i style="width:'+count*100/max+'%"></i><u style="left:'+5700/max+'%"></u></div><span>'+count+' starts · '+(count<=57?'met':'over')+'</span><span>'+r.hits+' hits</span></div>'
   }).join('')
   const selection=batches.filter(r=>r.rho===Number($('#rho').value))
   $('#batchTable').innerHTML=table(['Condition','Weather6','Both6','Fixed10','Fixed10 beats Both6','Equal hits'],selection.map(r=>[caseLabels[r.case],r.Weather6,r.Both6,r.Fixed10,r.fixed_wins,r.ties]))
@@ -152,9 +167,9 @@ python study.py
 python serial.py
 python replicate.py
 python export.py</pre>
- <p><a href="${projectSource}">Project repository</a> · Source directory <code>research/challenge</code> · <a href="#data">Data manager</a></p>`)+
+ <p>Study snapshot <code>95b0fd5</code> · <a href="${projectSource}/blob/95b0fd54b10a31b91a9da17395e8093e131c3ce0/evidence.mjs">Aggregate data</a> · <a href="${projectSource}/tree/95b0fd54b10a31b91a9da17395e8093e131c3ce0/research/challenge">Source and dependencies</a> · <a href="#data">Datasets &amp; runs</a></p>`)+
  block('Field validation remains open',`<p>The next test needs matched inverters, an independent calibrated instrument, blinded intervention logs, an external season or site, and measured monitoring power. No field performance, board energy savings or funding award is claimed. The manuscript remains private.</p>
- <p>Candidate data include <a href="https://zenodo.org/records/7828879">La Réunion v3</a>, its <a href="https://doi.org/10.1016/j.dib.2022.108723">data article</a> and <a href="https://doi.org/10.25984/1846021">PVDAQ</a>. These sources did not supply the plotted challenge data.</p>
+ <p>Check irradiance calibration, time alignment, comparable inverter operation and independently labeled event windows before using measured traces. Missing service records cannot certify a healthy interval.</p><p>Candidate data include <a href="https://zenodo.org/records/7828879">La Réunion v3</a>, its <a href="https://doi.org/10.1016/j.dib.2022.108723">data article</a> and <a href="https://doi.org/10.25984/1846021">PVDAQ</a>. These sources did not supply the plotted challenge data.</p>
  <p>Prior work includes <a href="https://doi.org/10.1016/j.solener.2020.03.015">Performance to Peers</a>, <a href="https://doi.org/10.1002/pip.3558">Nikam et al.</a>, <a href="https://doi.org/10.1016/j.solener.2025.113633">Harrou et al.</a> and the <a href="https://www.preprints.org/manuscript/202609.1986">Hu et al. preprint</a>. No head-to-head field comparison has been made.</p>`,link('#hardware','Bench plan'))
 }
 export function showResearch(key,arg){
